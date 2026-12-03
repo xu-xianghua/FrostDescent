@@ -26,3 +26,7 @@ frostdescent = "frostdescent.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["frostdescent*"]
+
+[project.urls]
+Homepage = "https://github.com/xu-xianghua/FrostDescent"
+Repository = "https://github.com/xu-xianghua/FrostDescent"

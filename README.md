@@ -64,27 +64,27 @@ python tests/test_gpu_solver.py
 All cases below run on a **single NVIDIA RTX 4090 (24 GiB VRAM)** at $20\ \mu\text{m}$ `hex_prism` resolution under sub-freezing dry-growth conditions ($T_{\text{amb}} = +5\ ^\circ\text{C}$, $\text{RH} = 75\%$, $h_{\text{conv}} = 25\ \text{W/(m}^2\cdot\text{K)}$, $t = 900\text{ s}$).
 
 ### 1. Photorealistic 3D Micro-Architecture at True 1:1 Physical Scale
-Left: full $20\times 20\text{ mm}$ early-stage plates showing hollow frost crowns, dry zones, and five blooming frost flowers (`t = 60 s / 150 s`). Right: true-3D volumetric $\phi(z, y, x)$ dual-shell isosurfaces at `t = 900 s` (`4.5×3.5 mm`, zero $z$-exaggeration) resolving the dense icy-blue basal crust, slender vertical porous stalks, inter-column air cavities, twin stripe ridges, circular crown crater, and Voronoi collision suture (`paper/scripts/phase3_09_realistic_3d_renders.py`).
+Left: full $20\times 20\text{ mm}$ early-stage plates showing hollow frost crowns, dry zones, and five blooming frost flowers (`t = 60 s / 150 s`). Right: true-3D volumetric $\phi(z, y, x)$ dual-shell isosurfaces at `t = 900 s` (`4.5×3.5 mm`, zero $z$-exaggeration) resolving the dense icy-blue basal crust, slender vertical porous stalks, inter-column air cavities, twin stripe ridges, circular crown crater, and Voronoi collision suture (`reproducibility/scripts/phase3_09_realistic_3d_renders.py`).
 
 ![Photorealistic 1:1 3D Views](docs/assets/gallery/realistic_3d_1to1.png)
 
 ### 2. 100.08M-Cell Sparse-Defect Frost-Wave Propagation (`20×20×2 mm`, Uncapped `Δt = 0.25 s`)
-Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost waves at an uncapped speed of **`33.46 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** VRAM), obeying Avrami percolation kinetics ($n = 2.189$, $R^2 = 0.9969$), colliding into permanent Voronoi suture valleys, and lowering `900 s` frost mass by **`-17.7%`** relative to a conventional $N_0 = 4.0\ \text{mm}^{-2}$ plate (`paper/cpc/scripts/run_case2_100M_dt025.py`).
+Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost waves at an uncapped speed of **`33.45 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** VRAM), obeying Avrami percolation kinetics ($n = 2.139$, $R^2 = 0.9964$), colliding into permanent Voronoi suture valleys, and lowering `900 s` frost mass by **`-17.7%`** relative to a conventional $N_0 = 4.0\ \text{mm}^{-2}$ plate (`reproducibility/cpc_scripts/run_case2_100M_dt025.py`).
 
 ![100M Sparse-Defect Frost-Wave Evolution](docs/assets/gallery/frost_wave_100M_evolution.png)
 
 ### 3. 100.08M-Cell Patterned / Biphilic Anti-Frosting Specimen (`20×20×2 mm`)
-Three functional zones simulated simultaneously on one $4\text{ cm}^2$ specimen (`100,082,500` cells, `82.9 min`, `20.81 GB` VRAM): homogeneous Poisson control, sacrificial hydrophilic stripes (`2.50 mm` pitch), and a hexagonal array of circular hydrophilic dots (`2.80 mm` pitch). Perimeter vapor harvesting builds hollow frost crown rings and twin parallel ridges, suppressing `30 s` frost mass by **`-32.0%`** before lateral coalescence converges `900 s` mass within `2%` (`paper/scripts/phase3_06_100M_biphilic_plate.py`).
+Three functional zones simulated simultaneously on one $4\text{ cm}^2$ specimen (`100,082,500` cells, `82.9 min`, `19.38 GiB` VRAM): homogeneous Poisson control, sacrificial hydrophilic stripes (`2.50 mm` pitch), and a hexagonal array of circular hydrophilic dots (`2.80 mm` pitch). Perimeter vapor harvesting builds hollow frost crown rings and twin parallel ridges, suppressing `30 s` frost mass by **`-32.0%`** before lateral coalescence converges `900 s` mass within `2%` (`reproducibility/scripts/phase3_06_100M_biphilic_plate.py`).
 
 ![100M Patterned Biphilic Plate Evolution](docs/assets/gallery/biphilic_100M_evolution.png)
 
 ### 4. 99.94M-Cell Continuous Thermal-Gradient Evaporator Fin (`40×10×2 mm`, `-25 °C → -5 °C`)
-Demonstrates spatially varying wall temperatures via `T_wall_map` across a full 4 cm fin strip (`1861×537×100 = 99,935,700` cells, `83.1 min`, `20.85 GB` VRAM). A single simulation captures the continuous morphological transition from tall, fluffy dendritic plumes at the cold root ($h_{\text{avg}} = 1.29\text{ mm}$, $\rho_{\text{eff}} = 40.0\ \text{kg/m}^3$) to a thin, dense micro-crystalline crust at the warm tip ($h_{\text{avg}} = 0.12\text{ mm}$, $\rho_{\text{eff}} = 127.1\ \text{kg/m}^3$) (`paper/scripts/phase3_07_100M_gradient_fin.py`).
+Demonstrates spatially varying wall temperatures via `T_wall_map` across a full 4 cm fin strip (`1861×537×100 = 99,935,700` cells, `83.1 min`, `19.42 GiB` VRAM). A single simulation captures the continuous morphological transition from tall, fluffy dendritic plumes at the cold root ($h_{\text{avg}} = 1.29\text{ mm}$, $\rho_{\text{eff}} = 40.0\ \text{kg/m}^3$) to a thin, dense micro-crystalline crust at the warm tip ($h_{\text{avg}} = 0.12\text{ mm}$, $\rho_{\text{eff}} = 127.1\ \text{kg/m}^3$) (`reproducibility/scripts/phase3_07_100M_gradient_fin.py`).
 
 ![100M Thermal-Gradient Fin Panorama](docs/assets/gallery/gradient_fin_100M_panorama.png)
 
 ### 5. 24.97M-Cell Multi-Nuclei Benchmark & Spatial Statistics (`10×10×2 mm`, 400 Nuclei)
-Completes `900 s` in **`18.2 min`** using **`5.21 GB`** VRAM (`paper/scripts/phase3_04_large_scale_rev.py`), enabling sub-window spatial-variance analysis ($L_{\text{win}} \ge 1.5\text{ mm}$ achieves $\text{CV} < 0.6\%$) and direct cross-scale verification against `1.5×1.5 mm` domains (`< 0.4%` deviation).
+Completes `900 s` in **`18.2 min`** using **`4.85 GiB`** VRAM (`reproducibility/scripts/phase3_04_large_scale_rev.py`), enabling sub-window spatial-variance analysis ($L_{\text{win}} \ge 1.5\text{ mm}$ achieves $\text{CV} < 0.6\%$) and direct cross-scale verification against `1.5×1.5 mm` domains (`< 0.4%` deviation).
 
 ![25M Multi-Nuclei Morphology](docs/assets/gallery/multinuclei_25M_morphology.png)
 

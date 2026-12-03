@@ -4,6 +4,7 @@ title: "FrostDescent: A GPU-accelerated prismatic finite-volume framework for la
 version: 1.0.0-rc2
 date-released: 2026-12-03
 license: MIT
+repository-code: "https://github.com/xu-xianghua/FrostDescent"
 keywords:
   - frost growth
   - finite-volume method
