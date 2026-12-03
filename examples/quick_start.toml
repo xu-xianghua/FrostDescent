@@ -1,0 +1,46 @@
+# FrostDescent quick-start example (~22,000 hex_prism cells, runs in ~2 s on GPU or ~25 s on CPU)
+# Run with:
+#   python -m frostdescent run examples/quick_start.toml --backend gpu
+#   python -m frostdescent run examples/quick_start.toml --backend cpu
+
+[grid]
+lx_mm = 1.5
+ly_mm = 1.5
+lz_mm = 1.5
+dx_um = 50.0
+grid_type = "hex_prism"
+
+[physics]
+thermal_conductivity_mode = "vrh"
+diffusion_model = "bruggeman"
+phase_model = "hertz_knudsen"
+accommodation_coeff = 0.05
+surface_area_model = "legacy_cell"
+vapor_storage_mode = "apparent"
+threshold_mode = "hermes"
+
+[boundary]
+T_wall = 258.15
+T_amb = 278.15
+rh_amb = 0.75
+h_conv = 25.0
+boundary_resistance_mode = "compensated"
+
+[solver]
+backend = "auto"
+linear_solver = "matrix_free_pcg"
+use_fused_kernels = true
+pcg_tol = 1.0e-6
+pcg_max_iter = 800
+pcg_check_every = 10
+
+[run]
+dt = 0.5
+total_time = 60.0
+seed = 42
+nucleation_mode = "poisson"
+nucleation_density_per_mm2 = 4.0
+seed_radius_mm = 0.045
+seed_phi = 0.25
+output_dir = "output/quick_start"
+record_every_s = 15.0

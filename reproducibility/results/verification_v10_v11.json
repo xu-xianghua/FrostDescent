@@ -1,0 +1,158 @@
+{
+  "V10_mms_3d": {
+    "cartesian": {
+      "rows": [
+        {
+          "dx_um": 125.0,
+          "n_cells": 512,
+          "rel_l1": 0.009615326583310034,
+          "rel_l2": 0.010030789775304654,
+          "rel_linf": 0.011236202443640514,
+          "iters": 30,
+          "rel_res": 4.3164771595693836e-16,
+          "cpu_gpu_rel_l2": 2.2464165168273486e-16
+        },
+        {
+          "dx_um": 62.5,
+          "n_cells": 4096,
+          "rel_l1": 0.00273808970683223,
+          "rel_l2": 0.002864028982262572,
+          "rel_linf": 0.0030612863673056124,
+          "iters": 60,
+          "rel_res": 1.1926826650762642e-14,
+          "cpu_gpu_rel_l2": null
+        },
+        {
+          "dx_um": 31.25,
+          "n_cells": 32768,
+          "rel_l1": 0.0007420021429440041,
+          "rel_l2": 0.0007650676479130872,
+          "rel_linf": 0.0007917773869431424,
+          "iters": 105,
+          "rel_res": 8.937931702417765e-14,
+          "cpu_gpu_rel_l2": null
+        }
+      ],
+      "orders_l2": [
+        1.808317204169556,
+        1.904386869043538
+      ],
+      "orders_l1": [
+        1.8121661455907336,
+        1.8836744552057065
+      ]
+    },
+    "hex_prism": {
+      "rows": [
+        {
+          "dx_um": 125.0,
+          "n_cells": 504,
+          "rel_l1": 0.013454247718696731,
+          "rel_l2": 0.014085805416367626,
+          "rel_linf": 0.015989649507207007,
+          "iters": 30,
+          "rel_res": 5.203412084050763e-15,
+          "cpu_gpu_rel_l2": 2.0333263196548864e-16
+        },
+        {
+          "dx_um": 62.5,
+          "n_cells": 4080,
+          "rel_l1": 0.00397638663602573,
+          "rel_l2": 0.0041799374866643875,
+          "rel_linf": 0.004486418172145617,
+          "iters": 60,
+          "rel_res": 4.486061257106678e-14,
+          "cpu_gpu_rel_l2": null
+        },
+        {
+          "dx_um": 31.25,
+          "n_cells": 32640,
+          "rel_l1": 0.0010854879512900053,
+          "rel_l2": 0.0011236699329657289,
+          "rel_linf": 0.0011666476099761736,
+          "iters": 110,
+          "rel_res": 8.308817109398761e-14,
+          "cpu_gpu_rel_l2": null
+        }
+      ],
+      "orders_l2": [
+        1.7526887870933745,
+        1.895263045892339
+      ],
+      "orders_l1": [
+        1.7585317799210316,
+        1.8731143288949281
+      ]
+    }
+  },
+  "V11_planar_front": {
+    "rows": [
+      {
+        "surface_area_model": "legacy_cell",
+        "dx_um": 40.0,
+        "dt_s": 0.2,
+        "h_avg_mm": 0.16,
+        "m_g_m2": 12.905,
+        "rho_eff_kg_m3": 80.66,
+        "q_w_W_m2": 692.51,
+        "active_band_um": 40.0,
+        "mass_rel_err": 4.438031370022764e-09
+      },
+      {
+        "surface_area_model": "legacy_cell",
+        "dx_um": 20.0,
+        "dt_s": 0.1,
+        "h_avg_mm": 0.16,
+        "m_g_m2": 12.977,
+        "rho_eff_kg_m3": 81.11,
+        "q_w_W_m2": 693.82,
+        "active_band_um": 20.0,
+        "mass_rel_err": 1.9961029540318368e-08
+      },
+      {
+        "surface_area_model": "legacy_cell",
+        "dx_um": 10.0,
+        "dt_s": 0.05,
+        "h_avg_mm": 0.15,
+        "m_g_m2": 13.019,
+        "rho_eff_kg_m3": 86.8,
+        "q_w_W_m2": 698.33,
+        "active_band_um": 10.0,
+        "mass_rel_err": 5.166415777378586e-07
+      },
+      {
+        "surface_area_model": "fixed_length",
+        "dx_um": 40.0,
+        "dt_s": 0.2,
+        "h_avg_mm": 0.16,
+        "m_g_m2": 12.912,
+        "rho_eff_kg_m3": 80.7,
+        "q_w_W_m2": 688.08,
+        "active_band_um": 40.0,
+        "mass_rel_err": 3.3136773857716506e-08
+      },
+      {
+        "surface_area_model": "fixed_length",
+        "dx_um": 20.0,
+        "dt_s": 0.1,
+        "h_avg_mm": 0.16,
+        "m_g_m2": 12.977,
+        "rho_eff_kg_m3": 81.11,
+        "q_w_W_m2": 693.82,
+        "active_band_um": 20.0,
+        "mass_rel_err": 1.9961029073639435e-08
+      },
+      {
+        "surface_area_model": "fixed_length",
+        "dx_um": 10.0,
+        "dt_s": 0.05,
+        "h_avg_mm": 0.14,
+        "m_g_m2": 13.023,
+        "rho_eff_kg_m3": 93.02,
+        "q_w_W_m2": 700.48,
+        "active_band_um": 10.0,
+        "mass_rel_err": 7.794703635366033e-07
+      }
+    ]
+  }
+}

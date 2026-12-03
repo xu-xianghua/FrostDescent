@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frostdescent"
+version = "1.0.0-rc2"
+description = "Matrix-free GPU/CPU prismatic finite-volume framework for 3D mesoscale frost growth simulations"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+cuda12 = ["cupy-cuda12x>=13.0"]
+cuda11 = ["cupy-cuda11x>=13.0"]
+viz = ["pyvista>=0.43", "pillow>=10.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+frostdescent = "frostdescent.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["frostdescent*"]

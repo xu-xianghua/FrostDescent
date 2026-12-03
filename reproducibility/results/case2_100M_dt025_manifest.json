@@ -1,0 +1,98 @@
+{
+  "frostgpu_version": "1.0.0-rc1",
+  "git_commit": "6176460",
+  "device": {
+    "backend": "gpu",
+    "platform": "Linux-6.17.0-23-generic-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "python": "3.12.3",
+    "numpy": "2.4.2",
+    "cupy": "14.0.1",
+    "cuda_runtime": 12090,
+    "gpu_name": "NVIDIA GeForce RTX 4090",
+    "gpu_total_vram_bytes": 25243287552
+  },
+  "memory_bytes": {
+    "used_bytes": 3210650112,
+    "reserved_bytes": 21548267008
+  },
+  "grid_n_total": 100082500,
+  "step_count": 3600,
+  "time_s": 900.0,
+  "total_diff_iters": 296360,
+  "total_heat_iters": 36010,
+  "config": {
+    "grid": {
+      "nx": 931,
+      "ny": 1075,
+      "nz": 100,
+      "dx": 2.1491398636470836e-05,
+      "dy": 1.861209718204199e-05,
+      "dz": 1.9999999999999998e-05,
+      "grid_type": "hex_prism"
+    },
+    "physics": {
+      "D_v": 2.5e-05,
+      "D_frost_ratio": 0.05,
+      "diffusion_model": "bruggeman",
+      "thermal_conductivity_mode": "vrh",
+      "k_frost": 2.2,
+      "rho_frost": 917.0,
+      "cp_frost": 2100.0,
+      "k_gas": 0.026,
+      "rho_gas": 1.2,
+      "cp_gas": 1005.0,
+      "L_subl": 2830000.0,
+      "phase_model": "hertz_knudsen",
+      "accommodation_coeff": 0.05,
+      "kappa": 5.0,
+      "surface_area_model": "legacy_cell",
+      "characteristic_length": null,
+      "max_deposition_temperature": 273.15,
+      "vapor_storage_mode": "apparent",
+      "threshold_mode": "hermes",
+      "interface_xy_threshold": 0.05,
+      "interface_z_threshold": 0.05,
+      "hayashi_rho0": 650.0,
+      "hayashi_slope": 0.227,
+      "hayashi_rho_min": 30.0,
+      "hayashi_rho_max": 400.0,
+      "hayashi_xy_ratio": 1.0,
+      "hermes_rho_min": 25.0,
+      "hermes_rho_max": 400.0
+    },
+    "boundary": {
+      "T_wall": 258.15,
+      "T_amb": 278.15,
+      "rh_amb": 0.75,
+      "h_conv": 25.0,
+      "h_mass": null,
+      "top_heat_bc": "convection",
+      "top_vapor_bc": "robin",
+      "boundary_resistance_mode": "compensated"
+    },
+    "solver": {
+      "backend": "gpu",
+      "linear_solver": "matrix_free_pcg",
+      "use_fused_kernels": true,
+      "pcg_tol": 1e-06,
+      "pcg_max_iter": 800,
+      "pcg_check_every": 10,
+      "enable_latent_damping": true,
+      "exact_active_set": false,
+      "max_front_cfl": null,
+      "check_finite": false
+    },
+    "run": {
+      "dt": 0.5,
+      "total_time": 60.0,
+      "seed": 42,
+      "nucleation_mode": "center_dot",
+      "nucleation_density_per_mm2": 4.0,
+      "seed_radius_mm": 0.045,
+      "seed_phi": 0.25,
+      "output_dir": "output/run",
+      "record_every_s": 10.0
+    }
+  }
+}
