@@ -1,6 +1,6 @@
 """
 frostdescent.physics.diffusivity
-多孔霜层有效水汽扩散系数闭合与可扩展注册表。
+Effective vapor diffusivity closures and pluggable registry for porous frost.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ _DIFFUSIVITY_REGISTRY: Dict[str, DiffusivityFn] = {}
 
 
 def register_diffusivity_model(name: str, fn: DiffusivityFn) -> None:
-    """注册自定义有效扩散系数模型 fn(phi, D_v, D_frost_ratio, xp) -> D_eff。"""
+    """Register a custom effective vapor diffusivity closure fn(phi, D_v, D_frost_ratio, xp) -> D_eff."""
     _DIFFUSIVITY_REGISTRY[str(name).lower()] = fn
 
 

@@ -1,11 +1,11 @@
 """
 frostdescent.physics
-可插拔的介观结霜物理闭合模块（后端无关，支持用户自定义注册）：
-  - conductivity.py: 有效导热系数（vrh, maxwell, emt, lee1994, linear）
-  - diffusivity.py:  多孔有效水汽扩散系数（bruggeman, linear）
-  - kinetics.py:     饱和水汽密度、Hertz-Knudsen / Simple 动力学与比表面积接口 a_iv
-  - front.py:        前沿/界面激活掩码（hermes, hermes_surface, hayashi, constant）
-  - boundary.py:     Chilton-Colburn 传质系数与顶空边界层热/质阻补偿（compensated / compensated_local / series）
+Pluggable mesoscale frost-growth physics closures (backend-agnostic, extensible via registries):
+  - conductivity.py: Effective thermal conductivity (vrh, maxwell, emt, lee1994, linear)
+  - diffusivity.py:  Effective porous vapor diffusivity (bruggeman, linear)
+  - kinetics.py:     Saturation vapor density, Hertz-Knudsen / simple kinetics, and specific surface area a_iv
+  - front.py:        Front/interface activation masks (hermes, hermes_surface, hayashi, constant)
+  - boundary.py:     Chilton-Colburn mass transfer and headspace resistance compensation (compensated / compensated_local / series)
 """
 
 from .boundary import (

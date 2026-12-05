@@ -1,11 +1,11 @@
 """
 frostdescent.physics.boundary
-降阶外部边界层热/质阻模型：
-  - Chilton-Colburn 类似比换算 h_mass
+Reduced-order external boundary-layer heat/mass resistance model:
+  - Chilton-Colburn analogy for convective mass transfer h_mass
   - boundary_resistance_mode:
-      * 'compensated'       (默认：全局最高包络 z > h_max 顶空补偿)
-      * 'compensated_local' (替代边界灵敏度方案：逐列局地霜顶 z > h_local(x, y) 顶空补偿)
-      * 'series'            (不补偿，顶面 Robin 直接与域内气相串联)
+      * 'compensated'       (default: global headspace z > h_max compensation)
+      * 'compensated_local' (column-wise local headspace z > h_local(x, y) compensation)
+      * 'series'            (uncompensated Robin boundary in series with full headspace)
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ def chilton_colburn_h_mass(
     cp_gas: float,
     D_v: float,
 ) -> float:
-    """由 Chilton-Colburn 类似比 (Le^{2/3}) 计算对流传质系数 h_mass (m/s)。"""
+    """Compute convective mass-transfer coefficient h_mass (m/s) via the Chilton-Colburn analogy (Le^{2/3})."""
     alpha_air = k_gas / (rho_gas * cp_gas)
     lewis = alpha_air / max(D_v, 1e-12)
     return float(h_conv / (rho_gas * cp_gas * (lewis ** (2.0 / 3.0))))
@@ -36,12 +36,12 @@ def compute_headspace_state(
     backend: ArrayBackend,
     eps: float = 1e-6,
 ) -> Tuple[Any, Optional[Any]]:
-    """返回 (l_gap, headspace_mask)。
+    """Return (l_gap, headspace_mask).
 
-    - 'compensated':       l_gap 为标量 max(Lz - h_max, 0.5*dz)，headspace_mask 为 z > h_max
-    - 'compensated_local': l_gap 为 2D 数组 (ny, nx) = max(Lz - h_local(x,y), 0.5*dz)，
-                           headspace_mask 为 z > h_local(x, y)
-    - 'series':            l_gap = Lz，headspace_mask = None
+    - 'compensated':       scalar l_gap = max(Lz - h_max, 0.5*dz), headspace_mask for z > h_max
+    - 'compensated_local': 2D array l_gap(ny, nx) = max(Lz - h_local(x, y), 0.5*dz),
+                           headspace_mask for z > h_local(x, y)
+    - 'series':            l_gap = Lz, headspace_mask = None
     """
     xp = backend.xp
     key = str(mode).lower()
@@ -87,7 +87,7 @@ def compute_top_vapor_params(
     grid: PrismaticGrid,
     backend: ArrayBackend,
 ) -> Tuple[Any, Any]:
-    """应用顶空扩散补偿并返回更新后的 (D_cell, K_top_d)。"""
+    """Apply headspace vapor-diffusion compensation and return updated (D_cell, K_top_d)."""
     xp = backend.xp
     key = str(mode).lower()
 
@@ -138,7 +138,7 @@ def compute_top_heat_params(
     grid: PrismaticGrid,
     backend: ArrayBackend,
 ) -> Tuple[Any, Any]:
-    """应用顶空导热补偿并返回更新后的 (k_cell, K_top_h)。"""
+    """Apply headspace thermal-conduction compensation and return updated (k_cell, K_top_h)."""
     xp = backend.xp
     key = str(mode).lower()
 

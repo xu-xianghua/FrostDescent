@@ -1,6 +1,6 @@
 """
 frostdescent.operators
-后端无关（NumPy CPU / CuPy GPU）的有限体积面导通系数构造与 matrix-free 算子。
+Backend-agnostic (NumPy CPU / CuPy GPU) finite-volume face-conductance assembly and matrix-free operators.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ def build_face_conductances(
     grid: PrismaticGrid,
     backend: ArrayBackend,
 ) -> Tuple[Optional[Any], Optional[Any], Optional[Any], Optional[Any], Any]:
-    """根据单元物性场 prop（D_cell 或 k_cell）构造调和平均面导通系数与空间对角和。"""
+    """Build harmonic-mean face conductances and spatial diagonal sums from cell property field (D_cell or k_cell)."""
     xp = backend.xp
     Kx = (
         grid.gx
@@ -81,7 +81,7 @@ def apply_stencil_3d(
     Kz: Optional[Any],
     Kdiag: Optional[Any] = None,
 ) -> Any:
-    """通用切片版 matrix-free 3D 算子 y = A x（CPU NumPy 与 GPU CuPy 共用）。"""
+    """Generic slice-based matrix-free 3D operator y = A x (shared by CPU NumPy and GPU CuPy)."""
     y = diag * x
     if Kx is not None:
         y[:, :, 1:] -= Kx * x[:, :, :-1]

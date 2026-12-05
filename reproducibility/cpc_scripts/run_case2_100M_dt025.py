@@ -202,7 +202,7 @@ def main():
         ax.set_ylabel("y (mm)")
         plt.colorbar(im, ax=ax, fraction=0.044, pad=0.03, label="h (mm)")
     fig.suptitle(
-        f"Case II (100.08M Cells, Uncapped Δt = 0.25 s, {vram_gib:.2f} GiB VRAM, {total_wall/60:.1f} min): "
+        f"Case 3 (100.08M Cells, Uncapped Δt = 0.25 s, {vram_gib:.2f} GiB VRAM, {total_wall/60:.1f} min): "
         "Sparse-Defect Frost-Wave Propagation (20×20 mm)",
         fontsize=12.2, fontweight="bold",
     )

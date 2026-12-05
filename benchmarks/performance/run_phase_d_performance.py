@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
 benchmarks/performance/run_phase_d_performance.py
-FrostDescent CPC 阶段 D 公平性能基准与逐数组显存分解：
-  - 五级同离散、同容差实现对照：
+FrostDescent CPC Phase D fair multi-backend performance and per-array memory benchmark:
+  - Five same-discretization, same-tolerance implementations:
       A  : CPU SciPy CSR-PCG
       A+ : CPU NumPy Matrix-Free PCG
       B  : GPU cuSPARSE CSR-PCG
       C  : GPU Matrix-Free Unfused (CuPy slicing)
       D  : GPU Matrix-Free Fused CUDA RawKernel
-  - 规模覆盖：0.02M, 0.2M, 0.6M, 2.25M, 10M, 25M, 100M (hex_prism)
-  - 明确区分：固定步长扩域 (20 μm) vs 固定域加密 (1.5 mm, 50/30/20/15 μm)
-  - 严格 CUDA 同步计时 + 小中规模 3 次重复取中位数 + 逐数组显存/CSR 理论与实测对比
+  - Grid scales: 0.02M, 0.2M, 0.6M, 2.25M, 10M, 25M, 100M (hex_prism)
+  - Distinguishes fixed-spacing expanding domains (20 um) vs. fixed-domain refinement (1.5 mm, 50/30/20/15 um)
+  - CUDA-synchronized timing, 3-repeat medians on small/medium grids, and per-array VRAM budget
 
-输出：
+Outputs:
   - paper/cpc/results/phase_d_performance.json
   - paper/cpc/figures/fig_phase_d_performance.png
 """
@@ -64,7 +64,7 @@ def bench_coupled_steps(
     n_timed: int = 6,
     repeats: int = 1,
 ):
-    """测量完整耦合结霜时间步的真实端到端耗时、迭代次数与显存占用。"""
+    """Measure end-to-end coupled time-step latency, PCG iterations, and memory footprint."""
     step_ms_list = []
     diff_it_avg = 0.0
     heat_it_avg = 0.0
@@ -124,7 +124,7 @@ def bench_coupled_steps(
 
 
 def bench_stencil_bandwidth_gpu(gcfg: GridConfig, n_iters: int = 40):
-    """独立测量融合 hex_prism CUDA 核的纯算子吞吐量（Gcells/s）与有效显存带宽（GB/s）。"""
+    """Benchmark standalone fused hex_prism CUDA stencil throughput (Gcells/s) and model-based effective bandwidth (GB/s)."""
     _free_gpu()
     be = get_backend("gpu")
     cfg = SimulationConfig(grid=gcfg, solver=SolverConfig(backend="gpu", use_fused_kernels=True))
@@ -150,7 +150,7 @@ def bench_stencil_bandwidth_gpu(gcfg: GridConfig, n_iters: int = 40):
     ev1.synchronize()
     ms_per_call = cp.cuda.get_elapsed_time(ev0, ev1) / n_iters
 
-    # 字节流模型（理想缓存复用下每单元至少读取 diag(8) + x(8) + 4 face coeffs(32) + 写 y(8) = 56 B/cell）
+    # 56 B/cell minimum-traffic model: read diag(8) + x(8) + 4 face coeffs(32) + write y(8)
     n = sim.grid.n_total
     gcells_s = (n / (ms_per_call * 1e-3)) / 1e9
     eff_bw_gbs = (n * 56.0 / (ms_per_call * 1e-3)) / 1e9
@@ -165,8 +165,8 @@ def bench_stencil_bandwidth_gpu(gcfg: GridConfig, n_iters: int = 40):
 
 
 def memory_array_breakdown():
-    """hex_prism FP64 (8 B/double) 逐数组显存理论账本 vs CSR 显式矩阵。"""
-    # Matrix-free 扩散步峰值同时驻留数组（FP64 = 8 B, bool = 1 B）
+    """Theoretical FP64 (8 B/double) per-array memory budget for hex_prism matrix-free vs. explicit CSR."""
+    # Matrix-free diffusion-step peak resident arrays (FP64 = 8 B, bool = 1 B)
     mf_items = [
         ("Persistent state (phi, T, rho_v)", 3 * 8),
         ("Face conductances (Ke, Kn_same, Kn_diag, Kz)", 4 * 8),
@@ -175,8 +175,8 @@ def memory_array_breakdown():
         ("Phase/material temporaries (D_cell, rho_sat, coeff, vc, masks)", 5 * 8 + 4),
     ]
     mf_total = sum(b for _, b in mf_items)
-    # 显式 CSR 额外矩阵存储：hex_prism 9 nnz/row -> 9*(8 B val + 4 B col_idx) + 4 B row_ptr = 112 B/cell
-    # 且组装 COO 临时数组（rows, cols, vals）在构建瞬间需 ~300+ B/cell
+    # Explicit CSR matrix storage: hex_prism 9 nnz/row -> 9*(8 B val + 4 B col_idx) + 4 B row_ptr = 112 B/cell
+    # Temporary COO assembly buffers (rows, cols, vals) require > 300 B/cell if resident simultaneously
     return {
         "matrix_free_breakdown_B_per_cell": [{"category": k, "bytes_per_cell": v} for k, v in mf_items],
         "matrix_free_theoretical_B_per_cell": mf_total,
@@ -190,7 +190,7 @@ def main():
     print("=== Running FrostDescent Phase D Fair Performance & VRAM Benchmark ===", flush=True)
     dev_info = get_backend("gpu").device_info()
 
-    # 1) 固定间距 20 μm 扩域规模序列（另含 50 μm 0.02M 基线）
+    # 1) Expanding domains at 20 um (plus 50 um 0.02M and 25 um 0.20M baselines)
     scales = [
         ("0.02M", GridConfig.from_domain_mm(1.5, 1.5, 1.5, 50.0, "hex_prism")),
         ("0.20M", GridConfig.from_domain_mm(1.5, 1.5, 1.5, 25.0, "hex_prism")),
@@ -235,7 +235,7 @@ def main():
                 _free_gpu()
         perf_table.append(row)
 
-    # 2) 纯融合 CUDA 核带宽与吞吐量测试
+    # 2) Standalone fused CUDA stencil bandwidth and throughput
     bw_rows = []
     for s_lbl, gcfg in scales:
         r_bw = bench_stencil_bandwidth_gpu(gcfg, n_iters=30 if gcfg.nx * gcfg.ny * gcfg.nz < 30_000_000 else 10)
@@ -243,7 +243,7 @@ def main():
         bw_rows.append(r_bw)
         print(f"  [Stencil {s_lbl:6s}] {r_bw['stencil_ms']:.3f} ms, {r_bw['gcells_per_s']:.2f} Gcells/s, ~{r_bw['eff_bandwidth_gbs_56B_model']:.0f} GB/s", flush=True)
 
-    # 3) 固定域 (1.5×1.5×2.0 mm) 网格加密对 PCG 迭代次数与条件数的影响
+    # 3) Fixed-domain (1.5x1.5x2.0 mm) mesh refinement PCG iteration scaling
     refine_rows = []
     for dx_um in (50.0, 30.0, 20.0, 15.0):
         gcfg = GridConfig.from_domain_mm(1.5, 1.5, 2.0, dx_um, "hex_prism")
@@ -266,7 +266,7 @@ def main():
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
 
-    # 绘图
+    # Plotting
     fig, axes = plt.subplots(2, 2, figsize=(14.0, 9.8), dpi=200)
 
     # (a) Time per step across A / A+ / B / C / D
@@ -320,7 +320,7 @@ def main():
     ax.axhline(1008.0, color="k", ls=":", lw=1.5, label="RTX 4090 theoretical 1,008 GB/s")
     ax.set_xlabel("Control volumes (millions)")
     ax.set_ylabel("Model-based effective stencil BW (GB/s)")
-    ax.set_title("(c) Fused Hex-Prism Stencil Bandwidth Utilization", fontweight="bold")
+    ax.set_title("(c) Model-based Effective Stencil Bandwidth (56 B/cell)", fontweight="bold")
     ax.grid(True, which="both", alpha=0.3)
     ax.legend(fontsize=8.5)
 
@@ -336,7 +336,7 @@ def main():
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8.5)
 
-    fig.suptitle("FrostDescent Phase D: Fair Multi-Backend Performance, Memory Scaling & Bandwidth Analysis",
+    fig.suptitle("FrostDescent Multi-Backend Performance, Memory Scaling & Effective Stencil Bandwidth",
                  fontsize=12.5, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     out_fig.parent.mkdir(parents=True, exist_ok=True)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frostdescent"
-version = "1.0.0-rc2"
+version = "1.0.0-rc3"
 description = "Matrix-free GPU/CPU prismatic finite-volume framework for 3D mesoscale frost growth simulations"
 readme = "README.md"
 license = { file = "LICENSE" }

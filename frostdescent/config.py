@@ -1,6 +1,6 @@
 """
 frostdescent.config
-结构化 dataclass 配置与 TOML 序列化，避免通过硬编码修改源码来运行算例。
+Structured dataclass configurations and TOML serialization for reproducible simulation workflows.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ class GridConfig:
         dx_um: float,
         grid_type: str = "hex_prism",
     ) -> "GridConfig":
-        """按物理尺寸 (mm) 与名义分辨率 (μm) 构造等截面积规则棱柱网格配置。"""
+        """Build an equal-basal-area regular prismatic grid config from physical dimensions (mm) and nominal resolution (um)."""
         import math
 
         dz = dx_um * 1.0e-6
@@ -76,7 +76,7 @@ class PhysicsConfig:
     characteristic_length: Optional[float] = None  # l_c (m) when surface_area_model == "fixed_length"
     max_deposition_temperature: Optional[float] = 273.15
     vapor_storage_mode: str = "apparent"  # "apparent" | "porous"
-    saturation_mode: str = "water"  # "water" | "ice"
+    saturation_mode: str = "ice"  # "ice" (default, Alduchov & Eskridge 1996) | "water" (legacy)
     threshold_mode: str = "hermes"  # "hermes" | "hermes_surface" | "hayashi" | "constant"
     interface_xy_threshold: float = 0.05
     interface_z_threshold: float = 0.05
@@ -110,8 +110,8 @@ class SolverConfig:
     pcg_max_iter: int = 800
     pcg_check_every: int = 10
     enable_latent_damping: bool = True
-    exact_active_set: bool = False  # 仅在闭域升华/严格机器精度守恒验证时启用活跃集重解
-    max_front_cfl: Optional[float] = None  # 若设正值（如 0.5），检查/子步限制前沿步进
+    exact_active_set: bool = False  # Enable active-set re-solve for strict closed-domain bound enforcement
+    max_front_cfl: Optional[float] = None  # Optional positive cap (e.g. 0.5) to check/limit front advancement CFL
     check_finite: bool = False
 
 

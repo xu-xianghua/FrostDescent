@@ -17,6 +17,7 @@ phase_model = "hertz_knudsen"
 accommodation_coeff = 0.05
 surface_area_model = "legacy_cell"
 vapor_storage_mode = "apparent"
+saturation_mode = "ice"
 threshold_mode = "hermes"
 
 [boundary]

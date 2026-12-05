@@ -1,9 +1,9 @@
 """
 frostdescent.linalg.pcg
-无矩阵 Jacobi 预处理共轭梯度法（Matrix-Free Jacobi-PCG）：
-  - Version D: GPU 融合 CUDA 核函数（apply_stencil + pcg_update_xrz + pcg_update_p）
-  - Version C: GPU 未融合 CuPy 切片实现
-  - Version A+: CPU NumPy 无矩阵实现（与 GPU 同算子、同容差）
+Matrix-Free Jacobi-Preconditioned Conjugate Gradient (PCG) solver:
+  - Version D: GPU fused CUDA kernels (apply_stencil + pcg_update_xrz + pcg_update_p)
+  - Version C: GPU unfused CuPy slice implementation
+  - Version A+: CPU NumPy matrix-free implementation (same operator and tolerance as GPU)
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from ..operators import apply_stencil_3d
 
 
 class MatrixFreePCGSolver:
-    """复用预分配 Ap 缓冲区与 CUDA 核的无矩阵 Jacobi-PCG 求解器。"""
+    """Matrix-free Jacobi-PCG solver reusing a pre-allocated Ap buffer and optional fused CUDA kernels."""
 
     def __init__(
         self,
@@ -104,7 +104,7 @@ class MatrixFreePCGSolver:
         Kz: Optional[Any],
         Kdiag: Optional[Any] = None,
     ) -> Tuple[Any, int, float]:
-        """求解 A x = rhs，返回 (x, iters, rel_residual)。"""
+        """Solve A x = rhs and return (x, iters, rel_residual)."""
         xp = self.backend.xp
         x = x0.copy()
         inv_diag = 1.0 / xp.maximum(diag, 1e-30)

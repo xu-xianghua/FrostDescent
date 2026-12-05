@@ -1,9 +1,9 @@
 """
 frostdescent.simulation
-统一 CPU/GPU 耦合结霜时间推进引擎（FrostSimulation）：
-  - 支持同一离散方程在 CPU (SciPy CSR / NumPy matrix-free) 与 GPU (cuSPARSE CSR / CuPy unfused / Fused CUDA) 上运行
-  - 内置开放域/封闭域累计水质量与热通量收支统计
-  - 支持断点保存与加载（checkpoint/restart）、NaN/越界检查与运行清单（manifest）记录
+Unified CPU/GPU coupled frost time-stepping engine (FrostSimulation):
+  - Executes identical discretization on CPU (SciPy CSR / NumPy matrix-free) and GPU (cuSPARSE CSR / CuPy unfused / Fused CUDA)
+  - Tracks open/closed-domain cumulative water mass and heat-flux budgets
+  - Supports checkpoint/restart, NaN/bound checks, and reproducible run manifests
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _git_commit_short() -> str:
 
 
 class FrostSimulation:
-    """三维规则棱柱网格介观结霜耦合求解器（支持 CPU 与 GPU 后端）。"""
+    """3D mesoscale coupled frost-growth solver on regular prismatic grids (CPU and GPU backends)."""
 
     def __init__(
         self,
@@ -76,7 +76,7 @@ class FrostSimulation:
         self.boundary = b
         self.solver_cfg = s
 
-        # 壁温（支持标量或 2D 空间分布）
+        # Cold-wall temperature (scalar or 2D spatial map)
         if T_wall_map is not None:
             tw_arr = np.asarray(T_wall_map, dtype=np.float64)
             if tw_arr.shape != (self.grid.ny, self.grid.nx):
@@ -101,7 +101,7 @@ class FrostSimulation:
 
         self.rho_v_amb = self.rh_amb * rho_v_sat_scalar(self.T_amb)
 
-        # 线性求解器
+        # Linear solver
         self.linear_solver_mode = str(s.linear_solver).lower()
         if self.linear_solver_mode not in ("matrix_free_pcg", "csr_pcg"):
             raise ValueError(f"Unsupported linear_solver '{s.linear_solver}'.")
@@ -117,14 +117,14 @@ class FrostSimulation:
         else:
             self._pcg = None
 
-        # 场变量初始化
+        # Field initialization
         shape = self.grid.shape
         self.phi = xp.zeros(shape, dtype=np.float64)
         self.rho_v = xp.full(shape, self.rho_v_amb, dtype=np.float64)
         self.T = self._init_steady_temperature()
         self._last_k_bot = None
 
-        # 运行与守恒收支累计器
+        # Runtime and conservation budget accumulators
         self.step_count = 0
         self.time_s = 0.0
         self.total_diff_iters = 0
@@ -136,6 +136,13 @@ class FrostSimulation:
         self.cum_vapor_in_kg = 0.0
         self.cum_heat_top_J = 0.0
         self.cum_heat_bot_J = 0.0
+        self.cum_latent_energy_J = 0.0
+        self.cum_latent_abs_J = 0.0
+        self.cum_damping_energy_J = 0.0
+        self.cum_damping_abs_J = 0.0
+        self.cum_porosity_omitted_kg = 0.0
+        self.last_active_set_passes = 1
+        self.last_active_set_unresolved = 0
 
     def _init_steady_temperature(self):
         xp = self.backend.xp
@@ -175,7 +182,7 @@ class FrostSimulation:
         self.cum_vapor_in_kg = 0.0
 
     def seed_from_run_config(self) -> None:
-        """按 RunConfig 自动初始化成核分布（低内存 2D 构造）。"""
+        """Initialize nucleation seeds from RunConfig using low-memory 2D construction."""
         rc = self.config.run
         X2d, Y2d = self.grid.get_xy_centers_2d()
         X_mm, Y_mm = X2d * 1e3, Y2d * 1e3
@@ -219,7 +226,7 @@ class FrostSimulation:
         )
 
     def total_water_mass_kg(self) -> float:
-        """计算全域当前总水质量（气相水汽 + 固相冰），单位 kg。"""
+        """Compute total domain water mass (gas-phase vapor + solid ice) in kg."""
         xp = self.backend.xp
         if str(self.physics.vapor_storage_mode).lower() == "porous":
             eps_por = xp.maximum(1.0 - self.phi, 0.0)
@@ -230,7 +237,7 @@ class FrostSimulation:
         return m_v + m_i
 
     def mass_balance_error(self) -> Dict[str, float]:
-        """返回相对初始质量与累计边界进汽量的全局质量守恒残差。"""
+        """Return normalized global water mass balance residual relative to initial mass plus cumulative boundary inflow."""
         m_now = self.total_water_mass_kg()
         m_expected = self.initial_water_mass_kg + self.cum_vapor_in_kg
         abs_err = m_now - m_expected
@@ -242,20 +249,20 @@ class FrostSimulation:
             "rel_err": rel_err,
         }
 
-    def step(self, dt: float, record_clamp_stats: bool = False) -> None:
-        """执行一步耦合隐式扩散 + 相变 + 隐式潜热阻尼导热推进。"""
+    def step(self, dt: float, record_clamp_stats: bool = False, record_diagnostics: bool = False) -> None:
+        """Advance one coupled step: semi-implicit vapor diffusion, phase change, and latent-damped heat conduction."""
         xp = self.backend.xp
         p = self.physics
         g = self.grid
         inv_dt = 1.0 / float(dt)
         eps = 1e-6
 
-        # 0) 边界层顶空补偿状态
+        # 0) Reduced-order headspace boundary-layer state
         l_gap, headspace_mask = compute_headspace_state(
             self.phi, self.boundary_resistance_mode, g, self.backend, eps=eps
         )
 
-        # 1) 界面掩码与相变线性化系数 c_i
+        # 1) Active interface mask and linearized phase-change coefficient c_i
         if record_clamp_stats:
             interface_mask, self.last_clamp_stats = compute_interface_mask(
                 self.phi, self.T, self.T_wall, self._T_wall_2d, g, p, self.backend, return_stats=True
@@ -297,7 +304,7 @@ class FrostSimulation:
         coeff = xp.where(activate, c_raw, 0.0)
         vc = g.vol * coeff
 
-        # 2) 构造扩散面导通系数与对角项
+        # 2) Assemble vapor-diffusion face conductances and diagonal
         D_cell = compute_D_eff(self.phi, p.diffusion_model, p.D_v, p.D_frost_ratio, xp)
         D_cell, K_top_d = compute_top_vapor_params(
             D_cell, l_gap, headspace_mask, self.boundary_resistance_mode,
@@ -316,13 +323,17 @@ class FrostSimulation:
         rhs_d = storage_d * self.rho_v + vc * rho_sat
         rhs_d[-1, :, :] += K_top_d * self.rho_v_amb
 
-        # 3) 隐式求解水汽扩散方程（可选活跃集守恒补足：生产默认关闭以保证零额外求解开销；
-        #    开启 exact_active_set=True 时，对触发升华/限幅的单元重解以达闭域机器精度守恒）
+        # 3) Implicit vapor diffusion solve (optional bounded-source re-solve: disabled by default
+        #    for zero extra solves in production; when exact_active_set=True, re-solves bound-violating cells up to 5 solves total)
         fixed_m_dot = None
         vol_rho_inv_dt = g.vol * p.rho_frost * inv_dt
+        self.last_active_set_passes = 1
+        self.last_active_set_unresolved = 0
         if self.solver_cfg.exact_active_set:
             rho_v_prev = self.rho_v
-            for _as_iter in range(5):
+            max_passes = 5
+            for _as_iter in range(max_passes):
+                self.last_active_set_passes = _as_iter + 1
                 self.rho_v, it_d, self.last_diff_res = self._solve_linear(
                     rho_v_prev, rhs_d, diag_d, Kx_d, Ky_d, Kz_d, Kdiag=Kdiag_d
                 )
@@ -335,15 +346,23 @@ class FrostSimulation:
                 hit_sub = (coeff > 0.0) & (m_lin_now < -xp.maximum(self.phi, 0.0) * vol_rho_inv_dt - 1e-30)
                 hit_dep = (coeff > 0.0) & (m_lin_now > xp.maximum(1.0 - self.phi, 0.0) * vol_rho_inv_dt + 1e-30)
                 del m_lin_now
-                if not bool(xp.any(bad_sign | hit_sub | hit_dep).item()):
-                    del bad_sign, hit_sub, hit_dep
+                viol = bad_sign | hit_sub | hit_dep
+                n_viol = int(xp.sum(viol).item())
+                if n_viol == 0:
+                    del bad_sign, hit_sub, hit_dep, viol
+                    break
+                if _as_iter == max_passes - 1:
+                    # Cap reached: do not mutate diag_d/rhs_d for an unexecuted solve;
+                    # fall through to post-solve clipping in step 4.
+                    self.last_active_set_unresolved = n_viol
+                    del bad_sign, hit_sub, hit_dep, viol
                     break
                 if fixed_m_dot is None:
                     fixed_m_dot = xp.zeros_like(self.phi)
                 fixed_m_dot = xp.where(hit_sub, -xp.maximum(self.phi, 0.0) * vol_rho_inv_dt, fixed_m_dot)
                 fixed_m_dot = xp.where(hit_dep, xp.maximum(1.0 - self.phi, 0.0) * vol_rho_inv_dt, fixed_m_dot)
-                coeff = xp.where(bad_sign | hit_sub | hit_dep, 0.0, coeff)
-                del bad_sign, hit_sub, hit_dep
+                coeff = xp.where(viol, 0.0, coeff)
+                del bad_sign, hit_sub, hit_dep, viol
                 vc = g.vol * coeff
                 diag_d = g_supply + vc
                 rhs_d = storage_d * rho_v_prev + vc * rho_sat - fixed_m_dot
@@ -357,12 +376,12 @@ class FrostSimulation:
 
         self.rho_v = xp.maximum(self.rho_v, 0.0)
 
-        # 累计顶部边界进入域内的水汽通量（开放域守恒诊断）
+        # Accumulate top-boundary net vapor inflow (open-domain mass budget)
         vapor_in_rate = float(xp.sum(K_top_d * (self.rho_v_amb - self.rho_v[-1, :, :])).item())
         self.cum_vapor_in_kg += vapor_in_rate * dt
         del D_cell, Kx_d, Ky_d, Kz_d, Kdiag_d, diag_d_spatial, diag_d, rhs_d, K_top_d
 
-        # 4) 由 rho_v^{n+1} 计算一致相变速率、潜热源与 dphi
+        # 4) Compute consistent phase-change rate, latent heat source, and dphi from rho_v^{n+1}
         m_dot = (g.vol * coeff) * (self.rho_v - rho_sat)
         if fixed_m_dot is not None:
             m_dot = m_dot + fixed_m_dot
@@ -378,9 +397,13 @@ class FrostSimulation:
         )
         S_T = m_dot * p.L_subl
         dphi = m_dot * (dt / (g.vol * p.rho_frost))
+        if record_diagnostics:
+            self.cum_latent_energy_J += float(xp.sum(S_T).item()) * dt
+            self.cum_latent_abs_J += float(xp.sum(xp.abs(S_T)).item()) * dt
+            self.cum_porosity_omitted_kg += -float(xp.sum(self.rho_v * dphi).item()) * g.vol
         del m_dot, m_dot_max_dep, m_dot_max_sub, rho_sat, supersat, c_raw
 
-        # 5) 导热方程隐式潜热阻尼 d_T = L_subl * G_eff * d(rho_sat)/dT
+        # 5) Implicit latent-heat thermal damping d_T = L_subl * G_eff * d(rho_sat)/dT
         if self.solver_cfg.enable_latent_damping:
             dT_fd = 0.01
             drho_dT = xp.maximum(
@@ -398,7 +421,7 @@ class FrostSimulation:
             d_T = 0.0
         del vc, g_supply, coeff
 
-        # 6) 构造导热面导通系数与对角项
+        # 6) Assemble heat-conduction face conductances and diagonal
         k_cell = compute_k_eff(self.phi, p.thermal_conductivity_mode, p.k_frost, p.k_gas, p.rho_frost, xp)
         k_cell, K_top_h = compute_top_heat_params(
             k_cell, l_gap, headspace_mask, self.boundary_resistance_mode,
@@ -422,17 +445,23 @@ class FrostSimulation:
         rhs_h[0, :, :] += K_bot_h * tw_bot
         rhs_h[-1, :, :] += K_top_h * self.T_amb
 
-        # 7) 隐式求解导热方程
+        # 7) Implicit heat-conduction solve
+        T_prev_diag = self.T.copy() if (record_diagnostics and self.solver_cfg.enable_latent_damping) else None
         self.T, it_h, self.last_heat_res = self._solve_linear(
             self.T, rhs_h, diag_h, Kx_h, Ky_h, Kz_h, Kdiag=Kdiag_h
         )
         self.total_heat_iters += it_h
+        if T_prev_diag is not None:
+            q_damp_arr = d_T * (self.T - T_prev_diag)
+            self.cum_damping_energy_J += float(xp.sum(q_damp_arr).item()) * dt
+            self.cum_damping_abs_J += float(xp.sum(xp.abs(q_damp_arr)).item()) * dt
+            del T_prev_diag, q_damp_arr
 
-        # 累计顶部进入热量与底壁散出热量
+        # Accumulate top heat inflow and bottom cold-wall heat extraction
         self.cum_heat_top_J += float(xp.sum(K_top_h * (self.T_amb - self.T[-1, :, :])).item()) * dt
         self.cum_heat_bot_J += float(xp.sum(K_bot_h * (self.T[0, :, :] - tw_bot)).item()) * dt
 
-        # 8) 更新相场（若为 porous 储存模式，同步保持孔隙水汽质量守恒缩放）
+        # 8) Update ice volume fraction phi
         self.phi = xp.clip(self.phi + dphi, 0.0, 1.0)
         self.step_count += 1
         self.time_s += float(dt)
@@ -446,7 +475,7 @@ class FrostSimulation:
                 raise FloatingPointError(f"Non-finite value detected at step {self.step_count} (t={self.time_s:.3f} s).")
 
     def compute_metrics(self) -> Dict[str, Any]:
-        """快速归约宏观霜层指标，仅传回标量与 1D 密度剖面。"""
+        """Compute macroscopic frost metrics via device reductions (returns scalars and 1D density profile)."""
         xp = self.backend.xp
         g = self.grid
         p = self.physics
@@ -489,7 +518,7 @@ class FrostSimulation:
         )
 
     def save_checkpoint(self, path: Path | str) -> None:
-        """保存完整场变量与累计状态以支持严格断点重启。"""
+        """Save full field arrays and accumulators for bit-exact checkpoint/restart."""
         phi_h, T_h, rv_h = self.get_fields_host()
         np.savez_compressed(
             path,
@@ -507,7 +536,7 @@ class FrostSimulation:
         )
 
     def load_checkpoint(self, path: Path | str) -> None:
-        """从 checkpoint 恢复完整状态。"""
+        """Restore full simulation state from a checkpoint file."""
         d = np.load(path)
         self.phi = self.backend.asarray(d["phi"])
         self.T = self.backend.asarray(d["T"])
@@ -523,7 +552,7 @@ class FrostSimulation:
         self.cum_heat_bot_J = float(d["cum_heat_bot_J"])
 
     def build_manifest(self) -> Dict[str, Any]:
-        """生成可追溯运行清单（版本、commit、配置、软硬件环境与显存）。"""
+        """Build a reproducible run manifest (version, git commit, config, environment, and memory stats)."""
         from . import __version__
 
         return {

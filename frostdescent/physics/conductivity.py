@@ -1,6 +1,6 @@
 """
 frostdescent.physics.conductivity
-多孔霜层有效导热系数闭合与可扩展注册表。
+Effective thermal conductivity closures and pluggable registry for porous frost.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ _CONDUCTIVITY_REGISTRY: Dict[str, ConductivityFn] = {}
 
 
 def register_conductivity_model(name: str, fn: ConductivityFn) -> None:
-    """注册自定义有效导热系数模型 fn(phi, k_frost, k_gas, rho_frost, xp) -> k_eff。"""
+    """Register a custom effective thermal conductivity closure fn(phi, k_frost, k_gas, rho_frost, xp) -> k_eff."""
     _CONDUCTIVITY_REGISTRY[str(name).lower()] = fn
 
 

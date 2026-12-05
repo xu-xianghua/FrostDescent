@@ -1,7 +1,7 @@
 """
 frostdescent.backend
-统一数组后端抽象（NumPy CPU / CuPy GPU），使同一份离散算子与物理闭合代码
-可在 CPU 参考端与 GPU 生产端以完全一致的数学公式运行。
+Unified array backend abstraction (NumPy CPU / CuPy GPU) ensuring identical
+discrete operators and physical closures across CPU reference and GPU production runs.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ except ImportError:
 
 @dataclass(frozen=True)
 class ArrayBackend:
-    """封装 NumPy (CPU) 或 CuPy (GPU) 后端操作与显存/同步查询。"""
+    """Encapsulate NumPy (CPU) or CuPy (GPU) backend operations, sync, and memory queries."""
 
     name: str  # "cpu" or "gpu"
     xp: Any
@@ -51,7 +51,7 @@ class ArrayBackend:
             cp.get_default_memory_pool().free_all_blocks()
 
     def memory_info_bytes(self) -> Dict[str, int]:
-        """返回内存/显存占用字节数（区分已使用与内存池保留）。"""
+        """Return memory usage in bytes (distinguishing active used bytes vs. pool reserved bytes)."""
         if not self.is_gpu:
             return {"used_bytes": 0, "reserved_bytes": 0}
         pool = cp.get_default_memory_pool()
@@ -79,7 +79,7 @@ class ArrayBackend:
 
 
 def get_backend(device: str = "gpu") -> ArrayBackend:
-    """获取 'gpu' 或 'cpu' 后端实例；'auto' 优先 GPU 并在无 CuPy 时退回 CPU。"""
+    """Return a 'gpu' or 'cpu' backend instance; 'auto' prefers GPU and falls back to CPU if CuPy is unavailable."""
     key = str(device).lower().strip()
     if key == "auto":
         key = "gpu" if CUPY_AVAILABLE else "cpu"

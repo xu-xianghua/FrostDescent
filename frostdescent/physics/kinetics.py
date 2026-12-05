@@ -1,6 +1,6 @@
 """
 frostdescent.physics.kinetics
-饱和水汽密度、Hertz-Knudsen / Simple 凝华动力学及可插拔比表面积模型 a_iv(phi, cell_vol, l_c)。
+Saturation vapor density, Hertz-Knudsen / simple desublimation kinetics, and pluggable specific surface area a_iv.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ _SURFACE_AREA_REGISTRY: Dict[str, SurfaceAreaFn] = {}
 
 
 def register_surface_area_model(name: str, fn: SurfaceAreaFn) -> None:
-    """注册自定义比界面面积模型 a_iv(phi, cell_vol, l_c, xp) -> m^-1。"""
+    """Register a custom specific interfacial area closure a_iv(phi, cell_vol, l_c, xp) -> m^-1."""
     _SURFACE_AREA_REGISTRY[str(name).lower()] = fn
 
 
@@ -25,12 +25,12 @@ def list_surface_area_models() -> List[str]:
 
 
 def _a_iv_legacy_cell(phi: Any, cell_vol: float, l_c: Optional[float], xp: Any) -> Any:
-    """原版粗粒化单胞比面积 a_iv = V^{-1/3}（与网格分辨率绑定）。"""
+    """Coarse-grained cell-scale specific area a_iv = V^{-1/3} (resolution-dependent)."""
     return float((cell_vol ** (2.0 / 3.0)) / cell_vol)
 
 
 def _a_iv_fixed_length(phi: Any, cell_vol: float, l_c: Optional[float], xp: Any) -> Any:
-    """固定介观特征尺度 l_c 的常比面积 a_iv = 1 / l_c（独立于网格步长）。"""
+    """Constant specific area a_iv = 1 / l_c based on a fixed mesoscale length l_c."""
     if l_c is None or l_c <= 0.0:
         raise ValueError("surface_area_model='fixed_length' requires positive characteristic_length l_c (m).")
     return float(1.0 / l_c)
@@ -40,8 +40,13 @@ register_surface_area_model("legacy_cell", _a_iv_legacy_cell)
 register_surface_area_model("fixed_length", _a_iv_fixed_length)
 
 
-def rho_v_sat_scalar(T: float, mode: str = "water") -> float:
-    """饱和水汽密度（标量，kg/m³）。mode='water'（默认水面 Magnus）或 'ice'（冰面饱和压，T<=0°C）。"""
+def rho_v_sat_scalar(T: float, mode: str = "ice") -> float:
+    """Saturation vapor density (scalar, kg/m^3).
+
+    mode='ice' (default): ice-surface Magnus correlation (Alduchov & Eskridge, 1996) for T <= 0 C,
+    liquid-water Magnus above 0 C.
+    mode='water': liquid-water Magnus correlation (Alduchov & Eskridge, 1996; retained for legacy compatibility).
+    """
     Tc = T - 273.15
     if str(mode).lower() == "ice" and Tc <= 0.0:
         P_sat = 611.21 * np.exp(22.587 * Tc / (Tc + 273.86))
@@ -50,8 +55,12 @@ def rho_v_sat_scalar(T: float, mode: str = "water") -> float:
     return float(P_sat * 18.015e-3 / (8.314 * T))
 
 
-def rho_v_sat_array(T: Any, xp: Any, mode: str = "water") -> Any:
-    """饱和水汽密度（数组，kg/m³）。mode='water'（默认水面 Magnus）或 'ice'（冰面饱和压，T<=0°C）。"""
+def rho_v_sat_array(T: Any, xp: Any, mode: str = "ice") -> Any:
+    """Saturation vapor density (array, kg/m^3).
+
+    mode='ice' (default): ice-surface Magnus correlation (Alduchov & Eskridge, 1996) for T <= 0 C.
+    mode='water': liquid-water Magnus correlation (retained for legacy compatibility).
+    """
     Tc = T - 273.15
     P_water = 610.94 * xp.exp(17.625 * Tc / (Tc + 243.04))
     if str(mode).lower() == "ice":
@@ -73,7 +82,7 @@ def compute_phase_coeff(
     characteristic_length: Optional[float],
     xp: Any,
 ) -> Any:
-    """计算单位体积相变线性化系数 c_i (s^-1)：m_dot''' = c_i * (rho_v - rho_sat)。"""
+    """Compute volumetric linearized phase-change coefficient c_i (s^-1): m_dot''' = c_i * (rho_v - rho_sat)."""
     key_a = str(surface_area_model).lower()
     if key_a not in _SURFACE_AREA_REGISTRY:
         raise ValueError(

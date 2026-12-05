@@ -22,7 +22,7 @@ python tests/test_gpu_solver.py
 python benchmarks/verification/run_v01_v09.py
 ```
 
-Archived JSON outputs are stored in `reproducibility/results/` (e.g. `verification_v01_v09.json`, `verification_v10_v11.json`, `verification_v3_supplemental.json`):
+Outputs `reproducibility/results/verification_v01_v09.json` and `paper/cpc/figures/fig_verification_v01_v09.png`:
 
 | ID | Benchmark | Verified Result (`v1.0.0-rc1`) |
 |---|---|---|

@@ -1,7 +1,7 @@
 """
 frostdescent.cli
-命令行入口：支持通过 TOML 配置文件运行算例、导出运行清单与历史曲线。
-示例：
+Command-line interface: run simulations from TOML configs and export manifests and history curves.
+Examples:
     python -m frostdescent run examples/quick_start.toml
 """
 

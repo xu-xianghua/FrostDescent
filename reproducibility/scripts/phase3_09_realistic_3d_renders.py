@@ -356,10 +356,10 @@ def main():
 
     fig, axes = plt.subplots(2, 2, figsize=(16.0, 11.4), dpi=220, facecolor="#151920")
     panels = [
-        (axes[0, 0], img_a60, "(a) Case I (Biphilic), t = 60 s: Full 20×20 mm Plate (1:1 Scale)"),
-        (axes[0, 1], img_a900_3d, "(b) Case I, t = 900 s: True-3D Stripe/Hex-Dot Interface (4.5×3.5 mm, 1:1)"),
-        (axes[1, 0], img_c150, "(c) Case II (Sparse-Defect), t = 150 s: Full 20×20 mm Frost Flowers (1:1)"),
-        (axes[1, 1], img_c900_3d, "(d) Case II, t = 900 s: True-3D Voronoi Suture Valley (4.5×3.5 mm, 1:1)"),
+        (axes[0, 0], img_a60, "(a) Case 2 (Patterned Plate), t = 60 s: Full 20×20 mm Plate (1:1 Scale)"),
+        (axes[0, 1], img_a900_3d, "(b) Case 2, t = 900 s: True-3D Stripe/Hex-Dot Interface (4.5×3.5 mm, 1:1)"),
+        (axes[1, 0], img_c150, "(c) Case 3 (Sparse-Defect), t = 150 s: Full 20×20 mm Frost Flowers (1:1)"),
+        (axes[1, 1], img_c900_3d, "(d) Case 3, t = 900 s: True-3D Voronoi Suture Valley (4.5×3.5 mm, 1:1)"),
     ]
     for ax, img, title in panels:
         ax.imshow(img)

@@ -200,8 +200,11 @@ def calc_vertical_mixed_hconv(T_amb_C: float, T_wall_C: float, v_m_s: float, L_m
 
 
 def run_c7_ice_vs_water_saturation() -> Dict:
+    exp_path = REPO_ROOT / "paper/data/external_experiments.csv"
+    if not exp_path.exists():
+        exp_path = REPO_ROOT / "reproducibility/data/external_experiments.csv"
     exp_rows = []
-    with (REPO_ROOT / "paper/data/external_experiments.csv").open("r", encoding="utf-8") as fp:
+    with exp_path.open("r", encoding="utf-8") as fp:
         for r in csv.DictReader(fp):
             if "LeeRo2002" in r["source"]:
                 exp_rows.append({
@@ -265,9 +268,10 @@ def run_c7_ice_vs_water_saturation() -> Dict:
             wall_s = time.perf_counter() - t0
 
             ts_arr, hs_arr, rhos_arr = np.array(ts), np.array(hs), np.array(rhos)
-            # Compute MAPE and signed bias vs Lee & Ro points
-            pts_h = [p for p in exp_rows if abs(p["T_wall_C"] - T_wall_C) < 0.1 and p["h_mm"] is not None]
-            pts_r = [p for p in exp_rows if abs(p["T_wall_C"] - T_wall_C) < 0.1 and p["rho_kg_m3"] is not None]
+            # Strictly filter experimental points within the simulated time range [0, 6000 s]
+            t_max_sim = float(ts_arr[-1])
+            pts_h = [p for p in exp_rows if abs(p["T_wall_C"] - T_wall_C) < 0.1 and p["h_mm"] is not None and p["t_s"] <= t_max_sim]
+            pts_r = [p for p in exp_rows if abs(p["T_wall_C"] - T_wall_C) < 0.1 and p["rho_kg_m3"] is not None and p["t_s"] <= t_max_sim]
 
             h_err_signed = [(float(np.interp(p["t_s"], ts_arr, hs_arr)) - p["h_mm"]) / p["h_mm"] * 100.0 for p in pts_h]
             r_err_signed = [(float(np.interp(p["t_s"], ts_arr, rhos_arr)) - p["rho_kg_m3"]) / p["rho_kg_m3"] * 100.0 for p in pts_r]

@@ -1,8 +1,8 @@
 """
 frostdescent.linalg.csr
-显式 CSR 稀疏矩阵组装与同容差 Jacobi-PCG（CPU SciPy / GPU cuSPARSE）：
-  - 用于 V06 算子等价性验证（显式矩阵 Ax 与 matrix-free 算子逐项比对）
-  - 用于性能基准 Version A (CPU CSR-PCG) 与 Version B (GPU cuSPARSE CSR-PCG)
+Explicit CSR sparse-matrix assembly and same-tolerance Jacobi-PCG (CPU SciPy / GPU cuSPARSE):
+  - Used in V06 operator-equivalence verification (comparing explicit Ax vs. matrix-free stencil)
+  - Used in performance benchmarks Version A (CPU CSR-PCG) and Version B (GPU host-assembled CSR-PCG)
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def assemble_csr_matrix(
     backend: ArrayBackend,
     Kdiag: Optional[Any] = None,
 ):
-    """由面导通系数与对角数组构造与 matrix-free 算子完全等价的显式 CSR 矩阵。"""
+    """Assemble an explicit CSR matrix algebraically identical to the matrix-free stencil operator."""
     nz, ny, nx = grid.shape
     n_total = grid.n_total
     diag_np = backend.to_numpy(diag).ravel()
@@ -87,7 +87,7 @@ def solve_csr_pcg(
     max_iter: int = 800,
     check_every: int = 10,
 ) -> Tuple[Any, int, float]:
-    """基于显式 CSR 矩阵的 Jacobi-PCG，采用与 MatrixFreePCGSolver 完全一致的停止准则。"""
+    """Jacobi-PCG solver on an explicit CSR matrix using the exact same stopping criterion as MatrixFreePCGSolver."""
     xp = backend.xp
     shape = x0.shape
     x = x0.ravel().copy()

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
 benchmarks/verification/run_v10_v11.py
-CPC V2.0 补充核心验证基准（V10 与 V11）：
-  - V10: 三维变系数扩散制造解（MMS: -div(Gamma grad u) = f）
-         在 cartesian 与 hex_prism 上进行三层网格全局求解收敛性验证（体积加权 L1/L2/Linf + CPU/GPU 一致性）
-  - V11: 一维平面凝华/移动前沿基准（40 / 20 / 10 μm × legacy_cell / fixed_length，步长按网格等比缩小排除限速，
-         并与独立高精度 1D NumPy 参考解及 exact_active_set 守恒性对比）
+Supplemental CPC verification benchmarks (V10 and V11):
+  - V10: 3D variable-coefficient diffusion MMS (-div(Gamma grad u) = f) on cartesian and hex_prism
+         across 3 mesh levels with fixed outer cell centers (interior L1/L2/Linf + CPU/GPU parity)
+  - V11: 1D planar moving-front benchmark (40 / 20 / 10 um x legacy_cell / fixed_length with proportional dt)
 
-输出：
+Outputs:
   - paper/cpc/results/verification_v10_v11.json
   - paper/cpc/figures/fig_verification_v10_v11.png
 """
@@ -60,7 +59,7 @@ def _mms_exact(X, Y, Z, L):
 
 
 def run_v10_mms_3d():
-    """V10: 三维变系数扩散 MMS 全局求解收敛（cartesian 与 hex_prism，边界施加解析 Dirichlet 值）。"""
+    """V10: 3D variable-coefficient diffusion MMS convergence (cartesian & hex_prism, exact outer cell centers)."""
     L = 1.0e-3
     out = {}
 
@@ -78,8 +77,7 @@ def run_v10_mms_3d():
             diag = diag_s.copy()
             rhs = be.asarray(f_np * grid.vol)
 
-            # 在所有外边界单元上施加精确 Dirichlet 解析值（用大罚因子或强固定外圈单元），
-            # 避免 hex_prism 锯齿侧边几何截断与内部变系数算子误差混淆
+            # Fix outer boundary cell centers to exact analytical values to isolate interior variable-coeff operator accuracy
             bnd = np.zeros(grid.shape, dtype=bool)
             bnd[0, :, :] = True
             bnd[-1, :, :] = True
@@ -88,9 +86,9 @@ def run_v10_mms_3d():
             bnd[:, :, 0] = True
             bnd[:, :, -1] = True
 
-            # 精确保持 SPD 的 Dirichlet 边界消除（无罚因子病态）：
-            # 1) 对与外边界单元相连的面导通系数，将 a_ij * u_ex_j 移至内部单元右端项并将该面导通置零；
-            # 2) 外边界单元本身设为单位对角 diag=1, rhs=u_ex，条件数与真实内部问题完全一致。
+            # Exact SPD-preserving Dirichlet elimination (avoids penalty ill-conditioning):
+            # 1) Move a_ij * u_ex_j across boundary-touching faces to interior RHS and zero those faces;
+            # 2) Set boundary cells to diag=1, rhs=u_ex.
             bnd_dev = be.asarray(bnd, dtype=bool)
             u_ex_dev = be.asarray(u_ex)
             xp = be.xp
@@ -99,7 +97,7 @@ def run_v10_mms_3d():
                 if K is None:
                     return None
                 b1, b2 = bnd_dev[s1], bnd_dev[s2]
-                # 仅当一端为内部、另一端为边界时移项至内部右端项
+                # Shift boundary coupling to interior RHS
                 rhs[s1] += xp.where((~b1) & b2, K * u_ex_dev[s2], 0.0)
                 rhs[s2] += xp.where((~b2) & b1, K * u_ex_dev[s1], 0.0)
                 return xp.where(b1 | b2, 0.0, K)
@@ -138,7 +136,7 @@ def run_v10_mms_3d():
             l2 = float(np.linalg.norm(err) / np.linalg.norm(ref))
             linf = float(np.max(err) / np.max(ref))
 
-            # 在最粗网格上额外检验 CPU vs GPU 全局 MMS 解一致性
+            # Verify CPU vs. GPU MMS parity on the coarsest mesh
             cpu_gpu_diff = None
             if dx_um == 125.0:
                 be_c = get_backend("cpu")
@@ -165,8 +163,8 @@ def run_v10_mms_3d():
 
 
 def run_v11_planar_front():
-    """V11: 1D 平面霜前沿空间-时间联合测试（40 / 20 / 10 μm × legacy_cell / fixed_length）。"""
-    # 固定常阈值 phi_th = 0.05、固定简化物性（线性导热、线性扩散），检验 1D 平面前沿在不同网格与比表面积闭合下的表现
+    """V11: 1D planar frost front coupled refinement test (40 / 20 / 10 um x legacy_cell / fixed_length)."""
+    # Constant front threshold phi_th = 0.05 with linear k/D to test planar front scaling across grids and a_iv closures
     rows = []
     t_end = 120.0
     for sa_mode, lc in [("legacy_cell", None), ("fixed_length", 20.0e-6)]:
@@ -189,7 +187,7 @@ def run_v11_planar_front():
                 solver=SolverConfig(backend="gpu", pcg_tol=1e-9, pcg_check_every=5, exact_active_set=True),
             )
             sim = FrostSimulation(cfg)
-            # 统一初始冰质量：底层 0.04 mm 厚度内铺设 phi = 0.10（使 40/20/10 μm 初始冰量严格一致！）
+            # Matched initial ice mass: phi = 0.10 across bottom 0.04 mm (identical initial mass for 40/20/10 um)
             n_seed_z = max(1, int(round(40.0 / dx_um)))
             phi0 = np.zeros(sim.grid.shape, dtype=np.float64)
             phi0[:n_seed_z, :, :] = 0.10
@@ -203,7 +201,7 @@ def run_v11_planar_front():
             mb = sim.mass_balance_error()
             phi_h, _, _ = sim.get_fields_host()
             phi_z = np.mean(phi_h, axis=(1, 2))
-            # 精确连续插值前沿位置（phi=0.02 等值面）及活跃带厚度
+            # Interpolate continuous front height (phi=0.02) and active-band thickness
             active_cells = int(np.sum((phi_z > 1e-6) & (phi_z < 0.05)))
             rows.append({
                 "surface_area_model": sa_mode,

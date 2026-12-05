@@ -1,6 +1,6 @@
 """
 frostdescent.grid
-规则多边形棱柱结构化网格几何与邻域工具（cartesian / hex_prism / tri_prism）。
+Structured regular-polygon prismatic grid geometry and neighbor utilities (cartesian / hex_prism / tri_prism).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from .backend import ArrayBackend
 
 
 class PrismaticGrid:
-    """规则棱柱网格几何参数、面导通几何因子与单元中心坐标。"""
+    """Geometric parameters, face conductance factors, and cell-center coordinates for regular prismatic grids."""
 
     def __init__(
         self,
@@ -37,7 +37,7 @@ class PrismaticGrid:
             )
 
         if self.grid_type == "hex_prism":
-            self.dx = float(dx)  # 六边形中心距 d_cc
+            self.dx = float(dx)  # Hexagonal center-to-center pitch d_cc
             self.dy = 0.5 * np.sqrt(3.0) * self.dx
             self.az = 0.5 * np.sqrt(3.0) * (self.dx ** 2)
             self.vol = self.az * self.dz
@@ -96,7 +96,7 @@ class PrismaticGrid:
             self._tri_y_mask = None
 
     def get_xy_centers_2d(self) -> Tuple[np.ndarray, np.ndarray]:
-        """返回 z=0 平面 2D 坐标 (X2d, Y2d)，shape=(ny, nx)，单位 m（低内存构建初值）。"""
+        """Return 2D coordinates (X2d, Y2d) on the z=0 plane with shape (ny, nx) in meters (low-memory initialization)."""
         xs = (np.arange(self.nx, dtype=np.float64) + 0.5) * self.dx
         ys = (np.arange(self.ny, dtype=np.float64) + 0.5) * self.dy
         if self.grid_type == "hex_prism":
@@ -117,7 +117,7 @@ class PrismaticGrid:
         return X2d, Y2d
 
     def get_cell_centers(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """返回 3D 单元中心坐标 (X, Y, Z)，shape=(nz, ny, nx)，单位 m。"""
+        """Return 3D cell-center coordinates (X, Y, Z) with shape (nz, ny, nx) in meters."""
         X2d, Y2d = self.get_xy_centers_2d()
         zs = (np.arange(self.nz, dtype=np.float64) + 0.5) * self.dz
         X = np.broadcast_to(X2d[None, :, :], self.shape).copy()

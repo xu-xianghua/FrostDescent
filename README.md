@@ -18,10 +18,10 @@
 
 ## Key Features
 
-- **Single-GPU 100M-Cell Capacity**: Matrix-free storage (`~215 B/cell` reserved FP64) scales to `100,082,500` cells on a single NVIDIA RTX 4090 (`681–885 GB/s` model-based effective stencil bandwidth; **`89.5×`** speedup over same-discretization CPU CSR-PCG and **`11.3×`** over GPU cuSPARSE CSR-PCG at `0.57M` cells).
-- **Unified CPU & GPU Backends**: Identical discretization across five solver modes (`CPU CSR`, `CPU Matrix-Free`, `GPU cuSPARSE CSR`, `GPU Unfused`, `GPU Fused CUDA`), verified to $\le 2\times 10^{-14}$ relative $L_2$ parity.
+- **Single-GPU 100M-Cell Capacity**: Matrix-free storage (`~215 B/cell` end-of-run CuPy pool reserved FP64) scales to `100,082,500` control volumes on a single NVIDIA RTX 4090 (`3.7×` speedup over the unfused GPU matrix-free implementation on a `0.57M`-cell coupled-step benchmark; `681–885 GB/s` model-based effective stencil bandwidth; `11.3×` over host-assembled GPU CSR and `89.5×` over CPU SciPy CSR-PCG).
+- **Unified CPU & GPU Backends**: Identical discretization across five solver modes (`CPU CSR`, `CPU Matrix-Free`, `GPU cuSPARSE CSR`, `GPU Unfused`, `GPU Fused CUDA`), verified to $\le 2\times 10^{-14}$ relative $L_2$ parity on tested $\phi$ fields.
 - **Structured Prismatic Meshes**: Native `cartesian` (4-nbr), `odd-r` `hex_prism` (6-nbr, 2nd-order rotationally isotropic planar Laplacian), and `tri_prism` (3-nbr) tilings with zero unstructured indirection.
-- **Pluggable Physics Registries**: Swap or register custom closures for thermal conductivity (`vrh`, `maxwell`, `emt`, `lee1994`, `linear`), vapor diffusivity (`bruggeman`, `linear`), specific surface area $a_{iv}(\phi, \ell_c)$, front activation (`hermes`, `hayashi`, `constant`), vapor storage (`apparent`, `porous`), and reduced-order external transfer (`compensated`, `compensated_local`, `series`) without touching CUDA stencils.
+- **Pluggable Physics Registries**: Swap or register custom closures for thermal conductivity (`vrh`, `maxwell`, `emt`, `lee1994`, `linear`), vapor diffusivity (`bruggeman`, `linear`), interfacial saturation (`ice` default via Alduchov & Eskridge 1996, or `water` legacy mode), specific surface area $a_{iv}(\phi, \ell_c)$, front activation (`hermes`, `hayashi`, `constant`), vapor storage (`apparent`, `porous`), and reduced-order external transfer (`compensated`, `compensated_local`, `series`) without touching CUDA stencils.
 - **Reproducible Workflows**: TOML configuration files, CLI (`python -m frostdescent run`), bit-exact checkpoint/restart, open/closed-domain water mass accounting, and JSON run manifests.
 
 ---
@@ -45,7 +45,7 @@ pip install -e .
 # Or with CUDA 12 GPU acceleration:
 pip install -e ".[cuda12]"
 
-# 2. Run the 26,880-cell quick-start example (~0.8 s on RTX 4090, ~25 s on CPU)
+# 2. Run the 26,880-cell quick-start example (~0.8 s on RTX 4090 after kernel cache warm-up; ~5–16 s on CPU depending on host)
 python -m frostdescent run examples/quick_start.toml --backend gpu
 python -m frostdescent run examples/quick_start.toml --backend cpu
 
@@ -61,35 +61,35 @@ python tests/test_gpu_solver.py
 
 ## Simulation Gallery & Example Cases
 
-All cases below run on a **single NVIDIA RTX 4090 (24 GiB VRAM)** at $20\ \mu\text{m}$ `hex_prism` resolution under sub-freezing dry-growth conditions ($T_{\text{amb}} = +5\ ^\circ\text{C}$, $\text{RH} = 75\%$, $h_{\text{conv}} = 25\ \text{W/(m}^2\cdot\text{K)}$, $t = 900\text{ s}$).
+All cases below run on a **single NVIDIA RTX 4090 (24 GiB VRAM)** at $20\ \mu\text{m}$ `hex_prism` resolution under sub-freezing dry-growth conditions ($T_{\text{amb}} = +5\ ^\circ\text{C}$, $\text{RH} = 75\%$, $h_{\text{conv}} = 25\ \text{W/(m}^2\cdot\text{K)}$, $t = 900\text{ s}$). Historical 100M gallery runs below used `saturation_mode = "water"`; starting from `v1.0.0-rc3`, `saturation_mode = "ice"` is the physical default (see `reproducibility/cpc_scripts/run_case1_25M_ice.py`).
 
-### 1. Photorealistic 3D Micro-Architecture at True 1:1 Physical Scale
-Left: full $20\times 20\text{ mm}$ early-stage plates showing hollow frost crowns, dry zones, and five blooming frost flowers (`t = 60 s / 150 s`). Right: true-3D volumetric $\phi(z, y, x)$ dual-shell isosurfaces at `t = 900 s` (`4.5×3.5 mm`, zero $z$-exaggeration) resolving the dense icy-blue basal crust, slender vertical porous stalks, inter-column air cavities, twin stripe ridges, circular crown crater, and Voronoi collision suture (`reproducibility/scripts/phase3_09_realistic_3d_renders.py`).
+### 1. 3D Volumetric Visualization at 1:1 Physical Scale
+Left: full $20\times 20\text{ mm}$ early-stage height fields (`t = 60 s / 150 s`). Right: independent local $4.5\times 3.5\text{ mm}$ three-dimensional volumetric $\phi(z, y, x)$ dual-isosurface renders ($\phi = 0.024, 0.048$) at `t = 900 s` (`reproducibility/scripts/phase3_09_realistic_3d_renders.py`).
 
-![Photorealistic 1:1 3D Views](docs/assets/gallery/realistic_3d_1to1.png)
+![3D Volumetric Views](docs/assets/gallery/realistic_3d_1to1.png)
 
-### 2. 100.08M-Cell Sparse-Defect Frost-Wave Propagation (`20×20×2 mm`, Uncapped `Δt = 0.25 s`)
-Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost waves at an uncapped speed of **`33.45 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** VRAM), obeying Avrami percolation kinetics ($n = 2.139$, $R^2 = 0.9964$), colliding into permanent Voronoi suture valleys, and lowering `900 s` frost mass by **`-17.7%`** relative to a conventional $N_0 = 4.0\ \text{mm}^{-2}$ plate (`reproducibility/cpc_scripts/run_case2_100M_dt025.py`).
+### 2. 100.08M-Cell Sparse-Defect Frost-Wave Propagation (`20×20×2 mm`, `Δt = 0.25 s`, legacy `water` mode)
+Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost waves at an area-equivalent expansion rate of **`33.45 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** end-of-run CuPy pool reserved), obeying JMAK/Avrami coverage kinetics ($n = 2.329$, $R^2 = 0.9988$ over the `60–150 s` common window), colliding into permanent Voronoi suture valleys, and lowering `900 s` frost mass by **`-17.7%`** relative to a conventional $N_0 = 4.0\ \text{mm}^{-2}$ plate under the same `water` closure (`reproducibility/cpc_scripts/run_case2_100M_dt025.py`).
 
 ![100M Sparse-Defect Frost-Wave Evolution](docs/assets/gallery/frost_wave_100M_evolution.png)
 
-### 3. 100.08M-Cell Patterned / Biphilic Anti-Frosting Specimen (`20×20×2 mm`)
-Three functional zones simulated simultaneously on one $4\text{ cm}^2$ specimen (`100,082,500` cells, `82.9 min`, `19.38 GiB` VRAM): homogeneous Poisson control, sacrificial hydrophilic stripes (`2.50 mm` pitch), and a hexagonal array of circular hydrophilic dots (`2.80 mm` pitch). Perimeter vapor harvesting builds hollow frost crown rings and twin parallel ridges, suppressing `30 s` frost mass by **`-32.0%`** before lateral coalescence converges `900 s` mass within `2%` (`reproducibility/scripts/phase3_06_100M_biphilic_plate.py`).
+### 3. 100.08M-Cell Patterned Nucleation Specimen (`20×20×2 mm`, legacy `water` mode)
+Three functional zones simulated simultaneously on one $4\text{ cm}^2$ specimen (`100,082,500` cells, `82.9 min`, `19.38 GiB` end-of-run pool reserved): homogeneous control, sacrificial stripes (`2.50 mm` pitch), and hexagonal circular dots (`2.80 mm` pitch). Early `30 s` frost mass in the dot zone is **`-32.0%`** below control before lateral coalescence converges `900 s` mass within `2%` (`reproducibility/scripts/phase3_06_100M_biphilic_plate.py`).
 
-![100M Patterned Biphilic Plate Evolution](docs/assets/gallery/biphilic_100M_evolution.png)
+![100M Patterned Plate Evolution](docs/assets/gallery/biphilic_100M_evolution.png)
 
 ### 4. 99.94M-Cell Continuous Thermal-Gradient Evaporator Fin (`40×10×2 mm`, `-25 °C → -5 °C`)
-Demonstrates spatially varying wall temperatures via `T_wall_map` across a full 4 cm fin strip (`1861×537×100 = 99,935,700` cells, `83.1 min`, `19.42 GiB` VRAM). A single simulation captures the continuous morphological transition from tall, fluffy dendritic plumes at the cold root ($h_{\text{avg}} = 1.29\text{ mm}$, $\rho_{\text{eff}} = 40.0\ \text{kg/m}^3$) to a thin, dense micro-crystalline crust at the warm tip ($h_{\text{avg}} = 0.12\text{ mm}$, $\rho_{\text{eff}} = 127.1\ \text{kg/m}^3$) (`reproducibility/scripts/phase3_07_100M_gradient_fin.py`).
+Demonstrates spatially varying wall temperatures via `T_wall_map` across a full 4 cm fin strip (`1861×537×100 = 99,935,700` cells, `83.1 min`, `19.42 GiB` pool reserved). A single simulation captures the continuous transition from tall, low-density plumes at the cold root ($h_{\text{avg}} = 1.29\text{ mm}$, $\rho_{\text{eff}} = 40.0\ \text{kg/m}^3$) to a thin, denser crust at the warm tip ($h_{\text{avg}} = 0.12\text{ mm}$, $\rho_{\text{eff}} = 127.1\ \text{kg/m}^3$) (`reproducibility/scripts/phase3_07_100M_gradient_fin.py`).
 
 ![100M Thermal-Gradient Fin Panorama](docs/assets/gallery/gradient_fin_100M_panorama.png)
 
-### 5. 24.97M-Cell Multi-Nuclei Benchmark & Spatial Statistics (`10×10×2 mm`, 400 Nuclei)
-Completes `900 s` in **`18.2 min`** using **`4.85 GiB`** VRAM (`reproducibility/scripts/phase3_04_large_scale_rev.py`), enabling sub-window spatial-variance analysis ($L_{\text{win}} \ge 1.5\text{ mm}$ achieves $\text{CV} < 0.6\%$) and direct cross-scale verification against `1.5×1.5 mm` domains (`< 0.4%` deviation).
+### 5. 24.97M-Cell Multi-Nuclei Benchmark & Sub-Window Statistics (`10×10×2 mm`, 400 Nuclei)
+Completes `900 s` in **`~18 min`** using **`~4.85 GiB`** pool reserved (`reproducibility/cpc_scripts/run_case1_25M_ice.py` for default `ice` mode; `reproducibility/scripts/phase3_04_large_scale_rev.py` for legacy `water` mode), enabling sub-window spatial-variability analysis ($L_{\text{win}} \ge 1.5\text{ mm}$ achieves $\text{CV} < 0.6\%$).
 
 ![25M Multi-Nuclei Morphology](docs/assets/gallery/multinuclei_25M_morphology.png)
 
-### 6. Fair Multi-Backend Performance & Memory Scaling (`A / A+ / B / C / D`)
-Measured under identical `hex_prism` discretizations and iteration counts (`benchmarks/performance/run_phase_d_performance.py`): fused CUDA kernels reach **`89.5×`** over CPU SciPy CSR-PCG and **`11.3×`** over GPU cuSPARSE CSR-PCG at `0.57M` cells, sustaining **`681–885 GB/s`** DRAM bandwidth up to `100.08M` cells.
+### 6. Multi-Backend Performance & Memory Scaling (`A / A+ / B / C / D`)
+Measured under identical `hex_prism` discretizations and iteration counts (`benchmarks/performance/run_phase_d_performance.py`): the fused GPU matrix-free implementation achieves **`3.7×`** speedup over its unfused GPU matrix-free counterpart (`11.3×` over host-assembled GPU CSR and `89.5×` over CPU SciPy CSR-PCG at `0.57M` cells), sustaining **`681–885 GB/s`** model-based effective stencil bandwidth up to `100.08M` cells.
 
 ![Multi-Backend Performance and Memory Scaling](docs/assets/gallery/performance_scaling.png)
 

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
 benchmarks/verification/run_v01_v09.py
-FrostDescent CPC 数值验证基准套件（V01–V09）：
-  - V01: 三类规则棱柱网格（cartesian / hex_prism / tri_prism）空间二阶离散精度验证
-  - V02: 瞬态扩散 Fourier 模态时间一阶收敛验证（固定细网格 + 紧容差）
-  - V03: 三层复合介质一维稳态导热串联热阻与界面通量连续性验证
-  - V04: 均匀封闭域线性凝华解析解与质量守恒验证
-  - V05: 刚性凝华-潜热耦合 0D ODE（对比 scipy solve_ivp 高精度参考解与潜热阻尼稳定性）
-  - V06: 三类网格显式 CSR 矩阵 vs Matrix-Free 算子逐项等价性（CPU & GPU）
-  - V07: 孤立冰核横向霜波前沿推进时间步长收敛与 d_cc/dt 数值限速诊断（对应审计 F1）
-  - V08: 开放域与封闭域长时水质量守恒与有界性验证（0 <= phi <= 1, rho_v >= 0）
-  - V09: CPU/GPU 完整短时演化一致性与断点重启逐位一致性验证
+FrostDescent CPC numerical verification suite (V01-V09):
+  - V01: Spatial convergence of 3D Cartesian Poisson and interior prismatic Laplacians (cartesian / hex_prism / tri_prism)
+  - V02: Temporal 1st-order convergence on transient 1D diffusion Fourier mode
+  - V03: 3-layer composite 1D steady conduction series resistance and interface flux continuity
+  - V04: Closed-domain uniform linear deposition ODE exact solution and mass conservation
+  - V05: Stiff coupled 0D desublimation-latent-heat ODE vs. SciPy Radau reference and latent damping
+  - V06: Explicit CSR vs. matrix-free operator equivalence across all three grid types (CPU & GPU)
+  - V07: Isolated-seed lateral front speed vs. dt and d_cc/dt step-cap diagnostics
+  - V08: Long-time open- and closed-domain water mass conservation and physical boundedness
+  - V09: CPU vs. GPU parity and bit-exact GPU checkpoint/restart verification
 
-输出：
+Outputs:
   - paper/cpc/results/verification_v01_v09.json
   - paper/cpc/figures/fig_verification_v01_v09.png
 """
@@ -54,12 +54,12 @@ from frostdescent.physics.kinetics import R_VAPOR, rho_v_sat_scalar
 
 
 def run_v01_spatial_order():
-    """V01: 3D/2D 光滑解析场上的离散拉普拉斯二阶收敛与 3D Cartesian Poisson 求解收敛。"""
+    """V01: Discrete Laplacian convergence on smooth fields and 3D Cartesian Poisson solve convergence."""
     backend = get_backend("cpu")
     L = 1.0e-3
     results = {}
 
-    # 1) 完整 3D Cartesian Poisson 边值问题 (Neumann x/y, Dirichlet z=0,L)
+    # 1) Full 3D Cartesian Poisson BVP (Neumann x/y, Dirichlet z=0,L)
     cart_solve = []
     for n in (8, 16, 32):
         dx = L / n
@@ -87,7 +87,7 @@ def run_v01_spatial_order():
     ]
     results["cartesian_3d_poisson_solve"] = {"rows": cart_solve, "orders_l2": orders_cart}
 
-    # 2) 三类棱柱网格内部离散拉普拉斯算子截断误差收敛阶（严格同解析函数）
+    # 2) Interior discrete Laplacian truncation-error orders across all three prismatic grids
     op_conv = {}
     for gt in ("cartesian", "hex_prism", "tri_prism"):
         rows = []
@@ -115,7 +115,7 @@ def run_v01_spatial_order():
 
 
 def run_v02_temporal_order():
-    """V02: 固定细网格 (nz=64) 瞬态 1D 扩散 Fourier 模态时间收敛阶（隐式欧拉应为 1.0）。"""
+    """V02: Temporal convergence order on a fixed fine mesh (nz=64) 1D Fourier diffusion mode (expected 1.0)."""
     backend = get_backend("cpu")
     L = 1.0e-3
     D = 2.5e-5
@@ -153,7 +153,7 @@ def run_v02_temporal_order():
 
 
 def run_v03_multilayer_conduction():
-    """V03: 三层变导热介质串联稳态导热解析验证（验证调和平均面系数与通量连续性）。"""
+    """V03: 3-layer composite steady conduction verifying harmonic face conductances and flux continuity."""
     backend = get_backend("cpu")
     nz = 30
     dz = 50.0e-6
@@ -183,7 +183,7 @@ def run_v03_multilayer_conduction():
     T_num, iters, _ = pcg.solve(np.full_like(rhs, 268.0), rhs, diag, Kx, Ky, Kz)
     q_bot = float(np.mean(k_cell[0] * (T_num[0] - T_bot) / (0.5 * dz)))
     q_top = float(np.mean(k_cell[-1] * (T_top - T_num[-1]) / (0.5 * dz)))
-    # 检查两处内部界面通量
+    # Verify internal interface fluxes
     q_if1 = float(np.mean(Kz[9] * (T_num[10] - T_num[9]) / grid.az))
     q_if2 = float(np.mean(Kz[19] * (T_num[20] - T_num[19]) / grid.az))
     max_q_err = max(abs(q - q_exact) / q_exact for q in (q_bot, q_top, q_if1, q_if2))
@@ -199,7 +199,7 @@ def run_v03_multilayer_conduction():
 
 
 def run_v04_closed_linear_deposition():
-    """V04: 均匀封闭域固定温度线性凝华解析解与质量守恒。"""
+    """V04: Closed-domain isothermal linear deposition ODE vs. exact solution and mass conservation."""
     T0 = 260.0
     rho_sat = rho_v_sat_scalar(T0)
     rho_v0 = 1.8 * rho_sat
@@ -208,7 +208,7 @@ def run_v04_closed_linear_deposition():
         grid=GridConfig(nx=4, ny=4, nz=4, dx=dx, dy=dx, dz=dx, grid_type="hex_prism"),
         physics=PhysicsConfig(
             phase_model="simple", kappa=2.0e-5, surface_area_model="legacy_cell",
-            L_subl=0.0,  # 固定温度以对比纯线性凝华解析解
+            L_subl=0.0,  # Isothermal (L_subl=0) to match exact linear deposition ODE
         ),
         boundary=BoundaryConfig(T_wall=T0, T_amb=T0, rh_amb=0.0, h_conv=0.0, h_mass=0.0, top_vapor_bc="robin"),
         solver=SolverConfig(backend="cpu", pcg_tol=1e-14, pcg_check_every=1, enable_latent_damping=False),
@@ -240,7 +240,7 @@ def run_v04_closed_linear_deposition():
 
 
 def run_v05_stiff_latent_ode():
-    """V05: 刚性凝华-潜热耦合 0D ODE（对比 scipy solve_ivp 与隐式潜热阻尼稳定性）。"""
+    """V05: Stiff coupled 0D desublimation-latent-heat ODE vs. SciPy Radau reference."""
     T0 = 258.15
     rho_sat0 = rho_v_sat_scalar(T0)
     rho_v0 = 3.0 * rho_sat0
@@ -261,7 +261,7 @@ def run_v05_stiff_latent_ode():
     sol_ref = solve_ivp(rhs_ode, [0.0, t_end], [rho_v0, T0, phi0], method="Radau", rtol=1e-11, atol=1e-13)
     rv_ref, T_ref, phi_ref = [float(v) for v in sol_ref.y[:, -1]]
 
-    # 在 FrostSimulation 1x1x1 封闭单胞上对比 enable_latent_damping=True vs False
+    # Compare enable_latent_damping=True vs. False on a closed 1x1x1 FrostSimulation cell
     rows = []
     for damping in (True, False):
         for dt in (0.5, 0.1, 0.01):
@@ -271,7 +271,7 @@ def run_v05_stiff_latent_ode():
                 boundary=BoundaryConfig(T_wall=T0, T_amb=T0, rh_amb=0.0, h_conv=0.0, h_mass=0.0, top_vapor_bc="robin", top_heat_bc="convection"),
                 solver=SolverConfig(backend="cpu", pcg_tol=1e-13, pcg_check_every=1, enable_latent_damping=damping),
             )
-            # 去掉底面固定温度（纯绝热 0D 单元：用 K_bot 置零测试或极小导热）
+            # Remove bottom Dirichlet coupling to isolate an adiabatic 0D cell
             cfg.physics.k_frost = 1e-12
             cfg.physics.k_gas = 1e-12
             sim = FrostSimulation(cfg)
@@ -294,7 +294,7 @@ def run_v05_stiff_latent_ode():
 
 
 def run_v06_csr_vs_matrix_free():
-    """V06: 三类网格显式 CSR vs Matrix-Free 算子等价性（CPU 与 GPU）。"""
+    """V06: Explicit CSR vs. matrix-free operator equivalence across all three grids (CPU & GPU)."""
     rng = np.random.default_rng(7)
     out = {}
     for be_name in ("cpu", "gpu"):
@@ -321,7 +321,7 @@ def run_v06_csr_vs_matrix_free():
 
 
 def run_v07_front_speed_convergence():
-    """V07: 孤立冰核横向霜波速度对 dt 的收敛与 d_cc/dt 限速诊断（20 μm hex_prism, GPU）。"""
+    """V07: Isolated-seed lateral frost-wave speed vs. dt and d_cc/dt step-cap diagnostics (20 um hex_prism, GPU)."""
     rows = []
     L_mm, lz_mm, dx_um, t_end = 4.0, 1.0, 20.0, 40.0
     for dt in (1.0, 0.5, 0.25, 0.125):
@@ -359,8 +359,8 @@ def run_v07_front_speed_convergence():
 
 
 def run_v08_long_conservation():
-    """V08: 开放域与封闭域长时守恒及物理有界性（t=300s 开放域 + t=60s 闭域精确活跃集）。"""
-    # 开放域 300s (GPU)
+    """V08: Open-domain (300 s) and closed-domain (60 s, exact_active_set) mass conservation and boundedness."""
+    # Open domain 300 s (GPU)
     cfg_o = SimulationConfig(
         grid=GridConfig.from_domain_mm(1.0, 1.0, 1.5, dx_um=50.0, grid_type="hex_prism"),
         solver=SolverConfig(backend="gpu", pcg_tol=1e-8, pcg_check_every=10, check_finite=True),
@@ -379,7 +379,7 @@ def run_v08_long_conservation():
                 "rv_min": float(rv_h.min()),
             })
 
-    # 封闭域 60s (CPU, exact_active_set=True)
+    # Closed domain 60 s (CPU, exact_active_set=True)
     cfg_c = SimulationConfig(
         grid=GridConfig(nx=8, ny=8, nz=8, dx=50e-6, dy=50e-6, dz=50e-6, grid_type="hex_prism"),
         boundary=BoundaryConfig(h_mass=0.0, top_vapor_bc="robin"),
@@ -394,7 +394,7 @@ def run_v08_long_conservation():
 
 
 def run_v09_cpu_gpu_and_restart():
-    """V09: CPU vs GPU 完整短时演化一致性 + GPU 断点重启一致性。"""
+    """V09: Full short-run CPU vs. GPU parity and GPU checkpoint/restart verification."""
     def _make(be):
         cfg = SimulationConfig(
             grid=GridConfig(nx=12, ny=12, nz=10, dx=50e-6, dy=50e-6, dz=50e-6, grid_type="hex_prism"),

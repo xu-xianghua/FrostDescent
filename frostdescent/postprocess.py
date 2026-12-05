@@ -1,6 +1,6 @@
 """
 postprocess.py
-3D 冷壁面结霜后处理：CSV/VTK 导出与 3D 高度图/切片/工程曲线绘制。
+3D cold-wall frost post-processing: CSV/VTK export and height-map, slice, and metric plotting.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import numpy as np
 
 
 def save_history_csv(history: List[Dict], path: Path) -> None:
-    """将时序指标列表保存为 CSV。"""
+    """Save a list of time-series metric dicts to CSV."""
     if not history:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,13 +35,13 @@ def export_structured_vtk(
     dy: float,
     dz: float,
 ) -> None:
-    """导出 Legacy VTK STRUCTURED_POINTS 文件，可直接用 ParaView 进行 3D 体渲染/等值面可视化。
+    """Export Legacy VTK STRUCTURED_POINTS file for 3D volume/isosurface rendering in ParaView.
 
-    输入数组形状均为 (nz, ny, nx)。
+    All input arrays have shape (nz, ny, nx).
     """
     nz, ny, nx = phi.shape
     path.parent.mkdir(parents=True, exist_ok=True)
-    # VTK STRUCTURED_POINTS 按 x 最快、y 次之、z 最慢顺序展开，正好与 C-order (nz, ny, nx).ravel() 一致
+    # VTK STRUCTURED_POINTS orders x fastest, y next, z slowest, matching C-order (nz, ny, nx).ravel()
     phi_flat = np.ascontiguousarray(phi, dtype=np.float32).ravel()
     T_flat = np.ascontiguousarray(T - 273.15, dtype=np.float32).ravel()
     rho_flat = np.ascontiguousarray(rho_v * 1000.0, dtype=np.float32).ravel()
@@ -73,14 +73,14 @@ def export_hex_prism_vtk(
     dz: float,
     phi_cutoff: float = 0.0,
 ) -> None:
-    """导出真实 3D 六棱柱 (VTK_HEXAGONAL_PRISM, cell type 16) 非结构 VTK 文件，供 ParaView 渲染。
+    """Export true 3D hexagonal-prism (VTK_HEXAGONAL_PRISM, cell type 16) unstructured VTK file for ParaView.
 
-    参数
-    ----
+    Parameters
+    ----------
     d_cc : float
-        水平相邻六边形中心距 (m)，边长 a = d_cc / sqrt(3)。
+        Lateral center-to-center pitch between adjacent hexagons (m); edge length a = d_cc / sqrt(3).
     phi_cutoff : float
-        可选截断阈值（>0 时仅导出 phi >= phi_cutoff 的霜层单元以减小文件体积）。
+        Optional cutoff (>0 exports only cells with phi >= phi_cutoff to reduce file size).
     """
     nz, ny, nx = phi.shape
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -106,7 +106,7 @@ def export_hex_prism_vtk(
     z0 = ks * dz
     z1 = (ks + 1.0) * dz
 
-    # 每个六棱柱 12 个顶点: 底面 6 个 + 顶面 6 个
+    # 12 vertices per hexagonal prism: 6 bottom + 6 top
     pts = np.empty((n_cells, 12, 3), dtype=np.float32)
     pts[:, 0:6, 0] = cx[:, None] + vx[None, :]
     pts[:, 0:6, 1] = cy[:, None] + vy[None, :]
@@ -153,7 +153,7 @@ def export_tri_prism_vtk(
     dz: float,
     phi_cutoff: float = 0.0,
 ) -> None:
-    """导出真实 3D 正三棱柱 (VTK_WEDGE, cell type 13) 非结构 VTK 文件，供 ParaView 渲染。"""
+    """Export true 3D triangular-prism (VTK_WEDGE, cell type 13) unstructured VTK file for ParaView."""
     nz, ny, nx = phi.shape
     path.parent.mkdir(parents=True, exist_ok=True)
     h_t = 0.5 * np.sqrt(3.0) * tri_side
@@ -177,8 +177,8 @@ def export_tri_prism_vtk(
     z0 = ks * dz
     z1 = (ks + 1.0) * dz
 
-    # 正三角 △: (x_left, y_bot), (x_right, y_bot), (x_mid, y_top)
-    # 倒三角 ∇: (x_mid, y_bot), (x_right, y_top), (x_left, y_top)
+    # Upright triangle: (x_left, y_bot), (x_right, y_bot), (x_mid, y_top)
+    # Inverted triangle: (x_mid, y_bot), (x_right, y_top), (x_left, y_top)
     pts = np.empty((n_cells, 6, 3), dtype=np.float32)
     pts[:, 0, 0] = np.where(is_down, x_mid, x_left)
     pts[:, 0, 1] = y_bot
@@ -230,7 +230,7 @@ def plot_3d_slices_and_height(
     metrics: Dict,
     title: str,
 ) -> None:
-    """绘制俯视高度图 h(x,y) + 穿过最高霜尖的 x-z 截面 φ 与温度 T。"""
+    """Plot top-view height map h(x, y) and x-z cross-sections of phi and T through the tallest frost peak."""
     nz, ny, nx = phi.shape
     lx_mm, ly_mm, lz_mm = nx * dx * 1000.0, ny * dy * 1000.0, nz * dz * 1000.0
 
@@ -276,7 +276,7 @@ def plot_3d_engineering_curves(
     nz: int,
     title: str = "3D Cold-Wall Frosting Engineering Metrics",
 ) -> None:
-    """绘制霜厚、等效密度、累积质量与壁面热流、垂直密度剖面四联图。"""
+    """Plot 2x2 summary of frost thickness, effective density, accumulated mass/wall heat flux, and vertical density profile."""
     t = np.array([h["t"] for h in history])
     h_avg = np.array([h["mean_thickness_mm"] for h in history])
     h_max = np.array([h["max_thickness_mm"] for h in history])

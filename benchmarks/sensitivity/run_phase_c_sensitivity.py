@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
 benchmarks/sensitivity/run_phase_c_sensitivity.py
-FrostDescent CPC 阶段 C 敏感性与模型边界量化套件（C1–C6）：
-  - C1: Δt 与 pcg_tol 完全解耦收敛测试（固定 tol=1e-8 扫 dt；固定 dt=0.25 扫 tol）
-  - C2: Hermes 阈值截断统计（下限 10/25/40/60 kg/m³ + constant 基准）
-  - C3: 水汽储存项形式对比（apparent vs porous）
-  - C4: 外部边界层模型对比（compensated 全局 h_max vs compensated_local 逐列包络 vs series，含稀疏单核与多核）
-  - C5: 比界面面积模型对比（legacy_cell V^{-1/3} vs fixed_length l_c=20μm，跨 40/20 μm）
-  - C6: 三类网格（cartesian / hex_prism / tri_prism）单核轮廓 4 重与 6 重角向谐波定量对比
+FrostDescent CPC Phase C discretization, closure, boundary, and lattice-symmetry sensitivity suite (C1-C6):
+  - C1: Decoupled dt and pcg_tol sweeps (fixed tol=1e-8 vs. dt; fixed dt=0.25 vs. tol)
+  - C2: Hermes threshold clamp-rate statistics (rho_min = 10/25/40/60 kg/m^3 + constant baselines)
+  - C3: Vapor storage formulation comparison (apparent vs. porous)
+  - C4: External boundary-layer modes (compensated vs. compensated_local vs. series, single & multi-nuclei)
+  - C5: Specific interfacial area closures (legacy_cell V^{-1/3} vs. fixed_length l_c=20 um at 40/20 um)
+  - C6: 4-fold and 6-fold angular harmonic analysis of single-colony contours (cartesian / hex_prism / tri_prism)
 
-输出：
+Outputs:
   - paper/cpc/results/phase_c_sensitivity.json
   - paper/cpc/figures/fig_phase_c_sensitivity.png
 """
@@ -162,7 +162,7 @@ def run_c5_surface_area_scaling():
 
 
 def run_c6_angular_harmonics():
-    """单中心核自由扩张 (t=40s, dt=0.25s, 未触边)，提取轮廓 R(θ) 并计算 4 重与 6 重角向谐波幅值。"""
+    """Free expansion of a single central nucleus (t=40 s, dt=0.25 s): extract R(theta) and 4-fold/6-fold harmonics."""
     rows = []
     for gt in ("cartesian", "hex_prism", "tri_prism"):
         r, sim = _run_case(
@@ -177,7 +177,7 @@ def run_c6_angular_harmonics():
         rad = np.sqrt(dx_c**2 + dy_c**2)
         ang = np.arctan2(dy_c, dx_c)
 
-        # 按 72 个角度扇区取最大半径构成轮廓 R(θ)
+        # Sample maximum radius across 72 angular sectors to construct R(theta)
         n_bins = 72
         edges = np.linspace(-np.pi, np.pi, n_bins + 1)
         r_theta = np.zeros(n_bins)

@@ -1,8 +1,8 @@
 """
 frostdescent.solver
-向后兼容的 GPUBoxFrostSolver 外壳，直接委托给模块化的 FrostSimulation 引擎。
-保持与旧版 paper/scripts/*、cases/* 及 tests/test_gpu_solver.py 的 100% API 与数值兼容性，
-同时额外支持 backend='cpu'/'gpu'、linear_solver='matrix_free_pcg'/'csr_pcg' 等新能力。
+Backward-compatible GPUBoxFrostSolver facade delegating directly to FrostSimulation.
+Preserves 100% API and numerical compatibility with legacy scripts, cases, and tests
+while exposing backend='cpu'/'gpu' and linear_solver='matrix_free_pcg'/'csr_pcg'.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from .simulation import FrostSimulation
 
 
 class GPUBoxFrostSolver(FrostSimulation):
-    """兼容旧构造签名的 3D 规则棱柱网格结霜求解器（底层复用 FrostSimulation）。"""
+    """Backward-compatible 3D regular-prismatic frost solver delegating to FrostSimulation."""
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class GPUBoxFrostSolver(FrostSimulation):
         )
         super().__init__(config=cfg, T_wall_map=T_wall_map)
 
-        # 暴露旧版直接访问的几何与物性属性，确保 100% 向后兼容
+        # Expose legacy geometry and physics attributes for 100% backward compatibility
         self.nx = self.grid.nx
         self.ny = self.grid.ny
         self.nz = self.grid.nz

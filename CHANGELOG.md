@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc3 (2026-12-04)
+- Translated all remaining internal comments, docstrings, and test logs across `frostdescent/`, `tests/`, `examples/`, and `benchmarks/` to English.
+- Split schematic generation (`paper/cpc/scripts/make_cpc_schematics.py`) into standalone Figs. 1–3 (`fig_01_prismatic_grids.png`, `fig_02_timestep_workflow.png`, `fig_03_software_architecture.png`) with LaTeX mathtext rendering.
+- Fixed `C7` experimental error evaluation in `benchmarks/verification/run_v3_supplemental.py` to filter external observations strictly to `t_s <= t_max_sim` (`6000 s`) prior to interpolation, with fallback lookup under `reproducibility/data/`.
+- Added unified Case 3 Table 8 analysis script (`benchmarks/verification/analyze_case3_table8.py`) reporting both threshold-based and common-timestamp Avrami fits.
+- Synchronized CPC manuscript (`manuscript_cpc.md`, `latex/manuscript_cpc.tex`, `manuscript_cpc.pdf`) with Round-4 audit revisions.
+
 ## 1.0.0-rc2 (2026-12-03)
 - Unified project and package name to **FrostDescent** (`frostdescent`).
 - Added configurable interfacial saturation vapor pressure mode `saturation_mode` (`"water"` default | `"ice"` using Huang 2018 ice-saturation correlation and matching $\partial\rho_{\text{sat}}/\partial T$).

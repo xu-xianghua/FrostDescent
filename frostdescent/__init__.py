@@ -3,7 +3,7 @@ frostdescent: Matrix-free GPU-accelerated 3D prismatic finite-volume framework
 for mesoscale-to-macroscale frost growth simulations.
 """
 
-__version__ = "1.0.0-rc2"
+__version__ = "1.0.0-rc3"
 
 from .backend import ArrayBackend, CUPY_AVAILABLE, get_backend
 from .config import (

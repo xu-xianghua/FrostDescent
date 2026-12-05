@@ -20,6 +20,5 @@ cases/**/output*/
 !paper/cpc/results/*.csv
 *.log
 .DS_Store
-
 !reproducibility/results/*.csv
 !reproducibility/data/*.csv

@@ -1,10 +1,10 @@
 """
 frostdescent.kernels
-CuPy RawKernel 融合 CUDA 核函数：
-  - apply_stencil_3d      (4 邻域笛卡尔 / 3 邻域三棱柱)
-  - apply_stencil_hex_3d  (6 邻域 odd-r 六棱柱)
-  - pcg_update_xrz        (融合更新 x, r, z)
-  - pcg_update_p          (融合更新搜索方向 p)
+Fused CUDA kernels via CuPy RawKernel:
+  - apply_stencil_3d      (4-neighbor Cartesian / 3-neighbor triangular prism)
+  - apply_stencil_hex_3d  (6-neighbor odd-r hexagonal prism)
+  - pcg_update_xrz        (fused update of x, r, z)
+  - pcg_update_p          (fused update of search direction p)
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ _PCG_UPDATE_P_KERNEL = None
 
 
 def get_fused_kernels():
-    """延迟编译并返回 4 个融合 CUDA 核函数（仅在 GPU 后端调用）。"""
+    """Lazily compile and return the four fused CUDA kernels (GPU backend only)."""
     global _STENCIL3D_KERNEL, _STENCIL_HEX3D_KERNEL, _PCG_UPDATE_XRZ_KERNEL, _PCG_UPDATE_P_KERNEL
     if not CUPY_AVAILABLE:
         raise RuntimeError("Fused CUDA kernels require CuPy.")

@@ -1,7 +1,7 @@
 """
 frostdescent.physics.front
-介观霜层前沿/界面激活规则（hermes / hermes_surface / hayashi / constant）
-与 Hermes 截断触发比例诊断（便于论文透明披露下限/上限影响）。
+Mesoscale frost front/interface activation rules (hermes / hermes_surface / hayashi / constant)
+and Hermes clamp-rate diagnostics.
 """
 
 from __future__ import annotations
@@ -25,13 +25,14 @@ def compute_interface_mask(
     backend: ArrayBackend,
     return_stats: bool = False,
 ) -> Any:
-    """计算当前时间步允许相变的活跃单元掩码。
+    """Compute the active phase-change cell mask for the current time step.
 
-    单元状态定义：
+    Cell states:
       - pure_gas:   phi <= eps (1e-6)
       - pure_frost: phi >= 1 - eps
-      - is_mixed:   eps < phi < 1 - eps（所有混合多孔单元均保持活跃）
-    纯气相单元仅当至少有一个直接邻居满足 phi >= phi_crit 时被激活为前沿单元（单步最多外扩 1 层）。
+      - is_mixed:   eps < phi < 1 - eps (all mixed porous cells remain active)
+    A pure_gas cell activates as a front cell only when at least one direct neighbor
+    satisfies phi >= phi_crit (advancing at most one neighbor ring per step).
     """
     xp = backend.xp
     eps = 1e-6
