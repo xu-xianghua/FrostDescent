@@ -61,19 +61,19 @@ python tests/test_gpu_solver.py
 
 ## Simulation Gallery & Example Cases
 
-All cases below run on a **single NVIDIA RTX 4090 (24 GiB VRAM)** at $20\ \mu\text{m}$ `hex_prism` resolution under sub-freezing dry-growth conditions ($T_{\text{amb}} = +5\ ^\circ\text{C}$, $\text{RH} = 75\%$, $h_{\text{conv}} = 25\ \text{W/(m}^2\cdot\text{K)}$, $t = 900\text{ s}$). Historical 100M gallery runs below used `saturation_mode = "water"`; starting from `v1.0.0-rc3`, `saturation_mode = "ice"` is the physical default (see `reproducibility/cpc_scripts/run_case1_25M_ice.py`).
+All cases below run on a **single NVIDIA RTX 4090 (24 GiB VRAM)** at $20\ \mu\text{m}$ `hex_prism` resolution under sub-freezing dry-growth conditions ($T_{\text{amb}} = +5\ ^\circ\text{C}$, $\text{RH} = 75\%$, $h_{\text{conv}} = 25\ \text{W/(m}^2\cdot\text{K)}$, $t = 900\text{ s}$). Historical 100M gallery runs below used `saturation_mode = "water"`; in `v1.0.0`, `saturation_mode = "ice"` is the physical default (see `reproducibility/cpc_scripts/run_case1_25M_ice.py`).
 
-### 1. 3D Volumetric Visualization at 1:1 Physical Scale
-Left: full $20\times 20\text{ mm}$ early-stage height fields (`t = 60 s / 150 s`). Right: independent local $4.5\times 3.5\text{ mm}$ three-dimensional volumetric $\phi(z, y, x)$ dual-isosurface renders ($\phi = 0.024, 0.048$) at `t = 900 s` (`reproducibility/scripts/phase3_09_realistic_3d_renders.py`).
+### 1. 3D Volumetric Visualization (No Geometric Exaggeration)
+Left: full $20\times 20\text{ mm}$ early-stage height fields (`t = 60 s / 150 s`). Right: independent local $4.5\times 3.5\text{ mm}$ three-dimensional volumetric $\phi(z, y, x)$ dual-isosurface visualizations ($\phi = 0.024, 0.048$) at `t = 900 s` (`reproducibility/scripts/phase3_09_realistic_3d_renders.py`).
 
 ![3D Volumetric Views](docs/assets/gallery/realistic_3d_1to1.png)
 
-### 2. 100.08M-Cell Sparse-Defect Frost-Wave Propagation (`20×20×2 mm`, `Δt = 0.25 s`, legacy `water` mode)
-Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost waves at an area-equivalent expansion rate of **`33.45 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** end-of-run CuPy pool reserved), obeying JMAK/Avrami coverage kinetics ($n = 2.329$, $R^2 = 0.9988$ over the `60–150 s` common window), colliding into permanent Voronoi suture valleys, and lowering `900 s` frost mass by **`-17.7%`** relative to a conventional $N_0 = 4.0\ \text{mm}^{-2}$ plate under the same `water` closure (`reproducibility/cpc_scripts/run_case2_100M_dt025.py`).
+### 2. 100.08M-Cell Sparse-Defect Lateral Frost-Front Propagation (`20×20×2 mm`, `Δt = 0.25 s`, historical `water` mode)
+Five isolated nucleation defects ($N_0 = 0.0125\ \text{mm}^{-2}$) launch centimeter-scale radial frost fronts at an area-equivalent expansion rate of **`33.45 μm/s`** (3,600 steps, `176.1 min`, **`20.07 GiB`** end-of-run CuPy pool reserved), with descriptive JMAK/Avrami exponent $n = 2.329$ ($R^2 = 0.9988$ over the `60–150 s` common window), colliding into persistent colony-impingement boundaries, and yielding `17.7%` lower `900 s` frost mass than the selected high-density reference plate under the same `water` closure (`reproducibility/cpc_scripts/run_case2_100M_dt025.py`).
 
 ![100M Sparse-Defect Frost-Wave Evolution](docs/assets/gallery/frost_wave_100M_evolution.png)
 
-### 3. 100.08M-Cell Patterned Nucleation Specimen (`20×20×2 mm`, legacy `water` mode)
+### 3. 100.08M-Cell Patterned Nucleation Specimen (`20×20×2 mm`, historical `water` mode)
 Three functional zones simulated simultaneously on one $4\text{ cm}^2$ specimen (`100,082,500` cells, `82.9 min`, `19.38 GiB` end-of-run pool reserved): homogeneous control, sacrificial stripes (`2.50 mm` pitch), and hexagonal circular dots (`2.80 mm` pitch). Early `30 s` frost mass in the dot zone is **`-32.0%`** below control before lateral coalescence converges `900 s` mass within `2%` (`reproducibility/scripts/phase3_06_100M_biphilic_plate.py`).
 
 ![100M Patterned Plate Evolution](docs/assets/gallery/biphilic_100M_evolution.png)

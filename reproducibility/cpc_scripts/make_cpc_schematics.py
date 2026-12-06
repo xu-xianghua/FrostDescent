@@ -150,29 +150,29 @@ def make_fig1_grids():
 def make_fig2_architecture():
     """Fig. 2: Standalone FrostDescent layered modular software architecture."""
     plt.rcParams["font.family"] = "DejaVu Sans"
-    fig, ax = plt.subplots(figsize=(10.2, 6.8), dpi=240)
+    fig, ax = plt.subplots(figsize=(10.2, 7.3), dpi=240)
     ax.set_xlim(0, 10)
-    ax.set_ylim(0, 10.2)
+    ax.set_ylim(0, 11.15)
     ax.axis("off")
 
     top_layers = [
         (
-            8.45, 1.38, "#e8f1fb", "#1f77b4",
+            9.45, 1.32, "#e8f1fb", "#1f77b4",
             "Application, Configuration & CLI Layer",
             "TOML config (config.py)  |  CLI (frostdescent run)\nRun manifests, checkpoints & post-processing (simulation.py, postprocess.py)",
         ),
         (
-            6.62, 1.38, "#eaf7ea", "#2ca02c",
+            7.35, 1.32, "#eaf7ea", "#2ca02c",
             "Mesoscale Physics Layer (Pluggable Registries — physics/)",
             "conductivity (VRH / EMT / Maxwell)  |  diffusivity (Bruggeman)\nkinetics (a_iv, water/ice sat.)  |  front (Hermes)  |  boundary (headspace)",
         ),
         (
-            4.79, 1.38, "#fff4e5", "#e67e22",
+            5.25, 1.32, "#fff4e5", "#e67e22",
             "Time-Stepping & Conservation Engine (simulation.py)",
             "Semi-implicit vapor diffusion  ->  phase clipping / optional active-set\nLatent-damped heat conduction  ->  global water mass accounting",
         ),
         (
-            2.96, 1.38, "#f3e8ff", "#7b2cbf",
+            3.15, 1.32, "#f3e8ff", "#7b2cbf",
             "Finite-Volume Operators & Linear Solvers (grid.py, operators.py, linalg/)",
             "PrismaticGrid (cartesian / hex_prism / tri_prism)\nMatrix-free Jacobi-PCG (pcg.py)  |  Explicit CSR-PCG (csr.py)",
         ),
@@ -187,10 +187,10 @@ def make_fig2_architecture():
             )
         )
         ax.text(5.0, y + h * 0.76, title, ha="center", va="center", fontsize=11.0, fontweight="bold", color="#111827")
-        ax.text(5.0, y + h * 0.30, desc, ha="center", va="center", fontsize=9.2, color="#2d3748", linespacing=1.34)
+        ax.text(5.0, y + h * 0.29, desc, ha="center", va="center", fontsize=9.2, color="#2d3748", linespacing=1.34)
 
     # Bottom layer: Unified Compute Backend with side-by-side CPU & GPU cards
-    y_bot, h_bot = 0.42, 2.04
+    y_bot, h_bot = 0.35, 2.02
     ax.add_patch(
         patches.FancyBboxPatch(
             (0.25, y_bot), 9.50, h_bot,
@@ -232,10 +232,10 @@ def make_fig2_architecture():
     ax.text(5.0, y_bot + 1.02, "Identical\nDiscretization", ha="center", va="center",
             fontsize=8.4, fontweight="bold", color="#922b21", linespacing=1.14)
 
-    for y_start, y_end in [(8.35, 8.09), (6.52, 6.26), (4.69, 4.43), (2.86, 2.55)]:
+    for y_start, y_end in [(9.33, 8.79), (7.23, 6.69), (5.13, 4.59), (3.03, 2.49)]:
         ax.annotate(
             "", xy=(5.0, y_end), xytext=(5.0, y_start),
-            arrowprops=dict(arrowstyle="-|>", color="#4a5568", lw=1.8, mutation_scale=12),
+            arrowprops=dict(arrowstyle="-|>", color="#4a5568", lw=2.0, mutation_scale=14),
         )
 
     ax.set_title("FrostDescent Layered Modular Software Architecture", fontsize=12.4, fontweight="bold", pad=10)

@@ -356,19 +356,19 @@ def main():
 
     fig, axes = plt.subplots(2, 2, figsize=(16.0, 11.4), dpi=220, facecolor="#151920")
     panels = [
-        (axes[0, 0], img_a60, "(a) Case 2 (Patterned Plate), t = 60 s: Full 20×20 mm Plate (1:1 Scale)"),
-        (axes[0, 1], img_a900_3d, "(b) Case 2, t = 900 s: True-3D Stripe/Hex-Dot Interface (4.5×3.5 mm, 1:1)"),
-        (axes[1, 0], img_c150, "(c) Case 3 (Sparse-Defect), t = 150 s: Full 20×20 mm Frost Flowers (1:1)"),
-        (axes[1, 1], img_c900_3d, "(d) Case 3, t = 900 s: True-3D Voronoi Suture Valley (4.5×3.5 mm, 1:1)"),
+        (axes[0, 0], img_a60, "(a) Case 2 (Patterned Plate), t = 60 s: Full 20×20 mm Height Field"),
+        (axes[0, 1], img_a900_3d, "(b) Case 2, t = 900 s: Independent Local 3D Isosurfaces (4.5×3.5 mm; φ = 0.024, 0.048)"),
+        (axes[1, 0], img_c150, "(c) Case 3 (Sparse-Defect), t = 150 s: Full 20×20 mm Height Field"),
+        (axes[1, 1], img_c900_3d, "(d) Case 3, t = 900 s: Independent Local 3D Isosurfaces (4.5×3.5 mm; φ = 0.024, 0.048)"),
     ]
     for ax, img, title in panels:
         ax.imshow(img)
-        ax.set_title(title, color="#f0f4f8", fontsize=11.0, fontweight="bold", pad=8)
+        ax.set_title(title, color="#f0f4f8", fontsize=10.5, fontweight="bold", pad=8)
         ax.axis("off")
 
     fig.suptitle(
-        "Photorealistic 3D Views at True 1:1:1 Physical Scale (Left: 100M-Cell Early Plates; Right: True-3D Volumetric Plumes at t = 900 s)",
-        color="#ffffff", fontsize=12.8, fontweight="bold", y=0.985,
+        "Three-Dimensional Visualization of Simulated Ice Volume-Fraction Fields (No Geometric Exaggeration)",
+        color="#ffffff", fontsize=12.6, fontweight="bold", y=0.985,
     )
     plt.subplots_adjust(left=0.015, right=0.985, top=0.935, bottom=0.015, wspace=0.03, hspace=0.08)
     out_path = fig_dir / "phase3_09_100M_realistic_3d_views.png"

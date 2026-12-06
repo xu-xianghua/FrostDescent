@@ -73,6 +73,7 @@ class GPUBoxFrostSolver(FrostSimulation):
         surface_area_model: str = "legacy_cell",
         characteristic_length: Optional[float] = None,
         enable_latent_damping: bool = True,
+        saturation_mode: str = "ice",
     ) -> None:
         cfg = SimulationConfig(
             grid=GridConfig(nx=nx, ny=ny, nz=nz, dx=dx, dy=dy, dz=dz, grid_type=grid_type),
@@ -95,6 +96,7 @@ class GPUBoxFrostSolver(FrostSimulation):
                 characteristic_length=characteristic_length,
                 max_deposition_temperature=max_deposition_temperature,
                 vapor_storage_mode=vapor_storage_mode,
+                saturation_mode=saturation_mode,
                 threshold_mode=threshold_mode,
                 interface_xy_threshold=interface_xy_threshold,
                 interface_z_threshold=interface_z_threshold,

@@ -73,7 +73,7 @@ def load_exp_points(csv_path: Path):
     return rows
 
 
-def run_exp_case(T_wall_C: float, T_amb_C: float, rh_amb: float, h_conv: float, total_time: float, lz_mm: float, dx_um: float = 20.0, dt: float = 0.50):
+def run_exp_case(T_wall_C: float, T_amb_C: float, rh_amb: float, h_conv: float, total_time: float, lz_mm: float, dx_um: float = 20.0, dt: float = 0.50, saturation_mode: str = "ice"):
     lx_mm, ly_mm = 1.50, 1.50
     dz = dx_um * 1e-6
     d_cc = dz * np.sqrt(2.0 / np.sqrt(3.0))
@@ -93,7 +93,8 @@ def run_exp_case(T_wall_C: float, T_amb_C: float, rh_amb: float, h_conv: float, 
         rh_amb=rh_amb, h_conv=h_conv,
         threshold_mode="hermes", grid_type="hex_prism",
         thermal_conductivity_mode="vrh", diffusion_model="bruggeman",
-        boundary_resistance_mode="compensated", pcg_tol=1e-6, pcg_check_every=10,
+        boundary_resistance_mode="compensated", saturation_mode=saturation_mode,
+        pcg_tol=1e-6, pcg_check_every=10,
     )
     X, Y, Z = solver.get_cell_centers()
     solver.set_initial_phi(build_initial_phi(cfg, nx, ny, nz, d_cc, centers_xyz_m=(X, Y, Z)))
@@ -160,38 +161,38 @@ def main():
     lee_res = {}
     for Tw in (-15.0, -20.0):
         hc = calc_vertical_mixed_hconv(5.0, Tw, 0.35, 0.082)
-        r = run_exp_case(Tw, T_amb_C=5.0, rh_amb=0.56, h_conv=hc, total_time=6000.0, lz_mm=2.50)
-        lee_res[Tw] = r
-        exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["h_mm"] is not None]
-        exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None]
-        mape_h, nh = eval_mape(r["t"], r["h_avg"], [p[0] for p in exp_h], [p[1] for p in exp_h], 6000.0)
-        mape_rho, nr = eval_mape(r["t"], r["rho_eff"], [p[0] for p in exp_r], [p[1] for p in exp_r], 6000.0)
-        row = {
-            "benchmark": "LeeRo2002_dry_growth",
-            "T_amb_C": 5.0, "T_wall_C": Tw, "rh_pct": 56.0, "h_conv_W_m2K": round(hc, 2),
-            "t_end_s": 6000.0, "wall_s": round(r["wall_s"], 1), "T_tip_max_C": round(r["max_tip_T"], 2),
-            "h_sim_end_mm": round(float(r["h_avg"][-1]), 3), "rho_sim_end": round(float(r["rho_eff"][-1]), 1),
-            "n_exp_h": nh, "MAPE_h_pct": round(mape_h, 2) if mape_h is not None else None,
-            "n_exp_rho": nr, "MAPE_rho_pct": round(mape_rho, 2) if mape_rho is not None else None,
-        }
-        summary.append(row)
-        print(f"  [Lee&Ro 2002 Tw={Tw:5.1f}°C | h_conv={hc:.2f} | {r['wall_s']:4.1f}s | Ttip={r['max_tip_T']:+.1f}°C] "
-              f"h(6000s)={row['h_sim_end_mm']:.3f}mm (MAPE={mape_h}% on {nh} pts), "
-              f"ρ(6000s)={row['rho_sim_end']:.1f} (MAPE={mape_rho}% on {nr} pts)", flush=True)
+        for sat_mode in ("ice", "water"):
+            r = run_exp_case(Tw, T_amb_C=5.0, rh_amb=0.56, h_conv=hc, total_time=6000.0, lz_mm=2.50, saturation_mode=sat_mode)
+            lee_res[(Tw, sat_mode)] = r
+            exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["h_mm"] is not None]
+            exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None]
+            mape_h, nh = eval_mape(r["t"], r["h_avg"], [p[0] for p in exp_h], [p[1] for p in exp_h], 6000.0)
+            mape_rho, nr = eval_mape(r["t"], r["rho_eff"], [p[0] for p in exp_r], [p[1] for p in exp_r], 6000.0)
+            row = {
+                "benchmark": "LeeRo2002_dry_growth", "saturation_mode": sat_mode,
+                "T_amb_C": 5.0, "T_wall_C": Tw, "rh_pct": 56.0, "h_conv_W_m2K": round(hc, 2),
+                "t_end_s": 6000.0, "wall_s": round(r["wall_s"], 1), "T_tip_max_C": round(r["max_tip_T"], 2),
+                "h_sim_end_mm": round(float(r["h_avg"][-1]), 3), "rho_sim_end": round(float(r["rho_eff"][-1]), 1),
+                "n_exp_h": nh, "MAPE_h_pct": round(mape_h, 2) if mape_h is not None else None,
+                "n_exp_rho": nr, "MAPE_rho_pct": round(mape_rho, 2) if mape_rho is not None else None,
+            }
+            summary.append(row)
+            print(f"  [Lee&Ro 2002 Tw={Tw:5.1f}°C ({sat_mode:5s}) | h_conv={hc:.2f} | {r['wall_s']:4.1f}s | Ttip={r['max_tip_T']:+.1f}°C] "
+                  f"h(6000s)={row['h_sim_end_mm']:.3f}mm (MAPE={mape_h}% on {nh} pts), "
+                  f"ρ(6000s)={row['rho_sim_end']:.1f} (MAPE={mape_rho}% on {nr} pts)", flush=True)
 
     # 2) Hermes et al. (2009) / Hermes (2012): T_a = +16.0 °C, RH = 80%, v = 0.70 m/s, L = 0.10 m (t <= 1800 s)
-    # 平板风洞典型实测传热系数 ~15 W/(m²·K) (Hermes 2012 Table 3 Nu=29.3..40.6 对应层流主导区)
     hermes_res = {}
     for Tw in (-16.0, -12.0):
         hc = 15.0
-        r = run_exp_case(Tw, T_amb_C=16.0, rh_amb=0.80, h_conv=hc, total_time=1800.0, lz_mm=3.50)
+        r = run_exp_case(Tw, T_amb_C=16.0, rh_amb=0.80, h_conv=hc, total_time=1800.0, lz_mm=3.50, saturation_mode="water")
         hermes_res[Tw] = r
         exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("Hermes2012") and x["T_wall_C"] == Tw and x["h_mm"] is not None]
         exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("Hermes2009") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None]
         mape_h, nh = eval_mape(r["t"], r["h_avg"], [p[0] for p in exp_h], [p[1] for p in exp_h], 1800.0)
         mape_rho, nr = eval_mape(r["t"], r["rho_eff"], [p[0] for p in exp_r], [p[1] for p in exp_r], 1800.0)
         row = {
-            "benchmark": "Hermes2009_2012_flat_plate",
+            "benchmark": "Hermes2009_2012_flat_plate", "saturation_mode": "water",
             "T_amb_C": 16.0, "T_wall_C": Tw, "rh_pct": 80.0, "h_conv_W_m2K": hc,
             "t_end_s": 1800.0, "wall_s": round(r["wall_s"], 1), "T_tip_max_C": round(r["max_tip_T"], 2),
             "t_hit_0C_s": r["t_hit_0C"],
@@ -200,7 +201,7 @@ def main():
             "n_exp_rho": nr, "MAPE_rho_pct": round(mape_rho, 2) if mape_rho is not None else None,
         }
         summary.append(row)
-        print(f"  [Hermes Tw={Tw:5.1f}°C | h_conv={hc:.1f} | {r['wall_s']:4.1f}s | Ttip={r['max_tip_T']:+.1f}°C | t_0C={r['t_hit_0C']}] "
+        print(f"  [Hermes Tw={Tw:5.1f}°C (water) | h_conv={hc:.1f} | {r['wall_s']:4.1f}s | Ttip={r['max_tip_T']:+.1f}°C | t_exit={r['t_hit_0C']}] "
               f"h(1800s)={row['h_sim_end_mm']:.3f}mm (MAPE={mape_h}% on {nh} pts), "
               f"ρ(1800s)={row['rho_sim_end']:.1f} (MAPE={mape_rho}% on {nr} pts)", flush=True)
 
@@ -217,26 +218,28 @@ def main():
     pal_lee = {-15.0: "tab:blue", -20.0: "tab:red"}
     for Tw in (-15.0, -20.0):
         col = pal_lee[Tw]
-        r = lee_res[Tw]
-        exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["h_mm"] is not None and x["t_s"] <= 6200]
-        exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None and x["t_s"] <= 6200]
-        axes[0, 0].plot(r["t"], r["h_avg"], "-", lw=2.2, color=col, label=f"3D Sim h_avg (Tw={int(Tw)}°C)")
-        axes[0, 0].plot(r["t"], r["h_max"], ":", lw=1.4, color=col, alpha=0.75, label=f"3D Sim h_max (Tw={int(Tw)}°C)")
+        r_ice = lee_res[(Tw, "ice")]
+        r_wat = lee_res[(Tw, "water")]
+        exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["h_mm"] is not None and x["t_s"] <= 6000]
+        exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("LeeRo2002") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None and x["t_s"] <= 6000]
+        axes[0, 0].plot(r_ice["t"], r_ice["h_avg"], "-", lw=2.2, color=col, label=f"Sim ice h_avg (Tw={int(Tw)}°C)")
+        axes[0, 0].plot(r_wat["t"], r_wat["h_avg"], "--", lw=1.6, color=col, alpha=0.80, label=f"Sim water h_avg (Tw={int(Tw)}°C)")
         axes[0, 0].scatter([p[0] for p in exp_h], [p[1] for p in exp_h], marker="s", s=65, color=col, edgecolors="k", zorder=6, label=f"Lee & Ro (2002) Exp (Tw={int(Tw)}°C)")
-        axes[0, 1].plot(r["t"], r["rho_eff"], "-", lw=2.2, color=col, label=f"3D Sim ρ_eff (Tw={int(Tw)}°C)")
+        axes[0, 1].plot(r_ice["t"], r_ice["rho_eff"], "-", lw=2.2, color=col, label=f"Sim ice ρ_eff (Tw={int(Tw)}°C)")
+        axes[0, 1].plot(r_wat["t"], r_wat["rho_eff"], "--", lw=1.6, color=col, alpha=0.80, label=f"Sim water ρ_eff (Tw={int(Tw)}°C)")
         axes[0, 1].scatter([p[0] for p in exp_r], [p[1] for p in exp_r], marker="s", s=55, color=col, edgecolors="k", zorder=6, label=f"Lee & Ro (2002) Exp (Tw={int(Tw)}°C)")
 
-    axes[0, 0].set_title("(a) Dry-Growth Thickness vs. Lee & Ro (2002)\n(Ta=+5 °C, RH=56%, v=0.35 m/s)", fontsize=9.8)
+    axes[0, 0].set_title("(a) Dry-Growth Thickness vs. Lee & Ro (2002)\n(Ta=+5 °C, RH=56%, v=0.35 m/s; solid: ice, dashed: water)", fontsize=9.5)
     axes[0, 0].set_xlabel("Time (s)")
     axes[0, 0].set_ylabel("Frost Thickness (mm)")
     axes[0, 0].grid(True, alpha=0.3)
-    axes[0, 0].legend(fontsize=7.3, ncol=2)
+    axes[0, 0].legend(fontsize=7.0, ncol=2)
 
-    axes[0, 1].set_title("(b) Dry-Growth Density vs. Lee & Ro (2002)\n(Ta=+5 °C, RH=56%, v=0.35 m/s)", fontsize=9.8)
+    axes[0, 1].set_title("(b) Dry-Growth Density vs. Lee & Ro (2002)\n(Ta=+5 °C, RH=56%, v=0.35 m/s; solid: ice, dashed: water)", fontsize=9.5)
     axes[0, 1].set_xlabel("Time (s)")
     axes[0, 1].set_ylabel("Frost Density (kg/m³)")
     axes[0, 1].grid(True, alpha=0.3)
-    axes[0, 1].legend(fontsize=7.5)
+    axes[0, 1].legend(fontsize=7.0, ncol=2)
 
     pal_her = {-16.0: "tab:green", -12.0: "tab:purple"}
     for Tw in (-16.0, -12.0):
@@ -244,22 +247,22 @@ def main():
         r = hermes_res[Tw]
         exp_h = [(x["t_s"], x["h_mm"]) for x in exp_rows if x["source"].startswith("Hermes2012") and x["T_wall_C"] == Tw and x["h_mm"] is not None and x["t_s"] <= 1900]
         exp_r = [(x["t_s"], x["rho_kg_m3"]) for x in exp_rows if x["source"].startswith("Hermes2009") and x["T_wall_C"] == Tw and x["rho_kg_m3"] is not None and x["t_s"] <= 1900]
-        axes[1, 0].plot(r["t"], r["h_avg"], "-", lw=2.2, color=col, label=f"3D Sim h_avg (Tw={int(Tw)}°C)")
-        axes[1, 0].plot(r["t"], r["h_max"], ":", lw=1.4, color=col, alpha=0.75, label=f"3D Sim h_max (Tw={int(Tw)}°C)")
+        axes[1, 0].plot(r["t"], r["h_avg"], "-", lw=2.2, color=col, label=f"Sim water h_avg (Tw={int(Tw)}°C)")
+        axes[1, 0].plot(r["t"], r["h_max"], ":", lw=1.4, color=col, alpha=0.75, label=f"Sim water h_max (Tw={int(Tw)}°C)")
         axes[1, 0].scatter([p[0] for p in exp_h], [p[1] for p in exp_h], marker="^", s=65, color=col, edgecolors="k", zorder=6, label=f"Hermes (2012) Exp (Tw={int(Tw)}°C)")
-        axes[1, 1].plot(r["t"], r["rho_eff"], "-", lw=2.2, color=col, label=f"3D Sim ρ_eff (Tw={int(Tw)}°C)")
+        axes[1, 1].plot(r["t"], r["rho_eff"], "-", lw=2.2, color=col, label=f"Sim water ρ_eff (Tw={int(Tw)}°C)")
         axes[1, 1].scatter([p[0] for p in exp_r], [p[1] for p in exp_r], marker="^", s=65, color=col, edgecolors="k", zorder=6, label=f"Hermes et al. (2009) Exp (Tw={int(Tw)}°C)")
         if r["t_hit_0C"] is not None:
             axes[1, 0].axvline(r["t_hit_0C"], color=col, ls="--", lw=1.1, alpha=0.65)
             axes[1, 1].axvline(r["t_hit_0C"], color=col, ls="--", lw=1.1, alpha=0.65)
 
-    axes[1, 0].set_title("(c) High-Ta Thickness vs. Hermes (2012)\n(Ta=+16 °C, RH=80%; dashed: T_tip -> 0 °C)", fontsize=9.8)
+    axes[1, 0].set_title("(c) High-Ta Thickness vs. Hermes (2012)\n(Ta=+16 °C, RH=80%; dashed: T_tip = -0.2 °C dry-growth exit)", fontsize=9.5)
     axes[1, 0].set_xlabel("Time (s)")
     axes[1, 0].set_ylabel("Frost Thickness (mm)")
     axes[1, 0].grid(True, alpha=0.3)
-    axes[1, 0].legend(fontsize=7.3, ncol=2)
+    axes[1, 0].legend(fontsize=7.1, ncol=2)
 
-    axes[1, 1].set_title("(d) High-Ta Density vs. Hermes et al. (2009)\n(Ta=+16 °C, RH=80%; dashed: T_tip -> 0 °C)", fontsize=9.8)
+    axes[1, 1].set_title("(d) High-Ta Density vs. Hermes et al. (2009)\n(Ta=+16 °C, RH=80%; dashed: T_tip = -0.2 °C dry-growth exit)", fontsize=9.5)
     axes[1, 1].set_xlabel("Time (s)")
     axes[1, 1].set_ylabel("Frost Density (kg/m³)")
     axes[1, 1].grid(True, alpha=0.3)

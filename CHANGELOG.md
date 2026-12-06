@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 (2026-12-06)
+- Formal v1.0.0 release accompanying the *Computer Physics Communications* (CPiP) manuscript submission.
+- Adopted ice-surface saturation (`saturation_mode = "ice"`, Alduchov & Eskridge 1996) as the physical default across `frostdescent/config.py`, `frostdescent/solver.py`, `frostdescent/physics/kinetics.py`, and `examples/quick_start.toml`.
+- Added 24.97M-cell default `ice`-saturation spatial-averaging benchmark (`paper/cpc/scripts/run_case1_25M_ice.py`).
+- Consolidated verification benchmarks `V12` (headspace boundary-compensation algebraic resistance & 1D composite FVM flux continuity) and `V13` (3D latent-heat damping energy budget, 4-level $\Delta t$ sweep, and frozen-porosity residual) into `benchmarks/verification/run_v12_v13.py`.
+- Added optional `record_diagnostics=True` energy/porosity accumulators in `FrostSimulation.step()` and cleaned up the bounded-source re-solve cap.
+- Updated publication figures (Fig. 1 active-cell schematic, Fig. 4 layout, Fig. 6 3-panel MMS/V11, Fig. 8 `ice` vs. `water` experimental assessment, Fig. 9 effective stencil bandwidth, Fig. 10 Case 1 CV, Fig. 13 3D isosurfaces) and synchronized public repository export.
+
 ## 1.0.0-rc3 (2026-12-04)
 - Translated all remaining internal comments, docstrings, and test logs across `frostdescent/`, `tests/`, `examples/`, and `benchmarks/` to English.
 - Split schematic generation (`paper/cpc/scripts/make_cpc_schematics.py`) into standalone Figs. 1–3 (`fig_01_prismatic_grids.png`, `fig_02_timestep_workflow.png`, `fig_03_software_architecture.png`) with LaTeX mathtext rendering.

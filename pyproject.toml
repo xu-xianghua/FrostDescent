@@ -4,8 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frostdescent"
-version = "1.0.0-rc3"
+version = "1.0.0"
 description = "Matrix-free GPU/CPU prismatic finite-volume framework for 3D mesoscale frost growth simulations"
+authors = [{ name = "Xianghua Xu", email = "xxh@tsinghua.edu.cn" }]
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"

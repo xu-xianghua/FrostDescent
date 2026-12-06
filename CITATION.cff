@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use FrostDescent in your research, please cite this software."
 title: "FrostDescent: A GPU-accelerated prismatic finite-volume framework for large-scale 3D mesoscale frost growth simulations"
-version: 1.0.0-rc3
-date-released: 2026-12-04
+version: 1.0.0
+date-released: 2026-12-06
 license: MIT
 repository-code: "https://github.com/xu-xianghua/FrostDescent"
 keywords:
@@ -13,5 +13,7 @@ keywords:
   - GPU computing
   - CUDA
 authors:
-  - family-names: "FrostDescent"
-    given-names: "Developers"
+  - family-names: "Xu"
+    given-names: "Xianghua"
+    affiliation: "School of Aerospace Engineering, Tsinghua University, Beijing, 100084, China"
+    email: "xxh@tsinghua.edu.cn"

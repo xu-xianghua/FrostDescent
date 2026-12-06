@@ -265,7 +265,7 @@ def plot_phase_c(res: dict, fig_path: Path):
     ax.grid(True, axis="y", alpha=0.3)
     ax.legend(fontsize=8.5)
 
-    fig.suptitle("FrostDescent Phase C: Discretization, Closure, Boundary, and Lattice-Symmetry Sensitivity",
+    fig.suptitle("FrostDescent: Discretization, Closure, Boundary, and Lattice-Symmetry Sensitivity",
                  fontsize=12.5, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     fig_path.parent.mkdir(parents=True, exist_ok=True)
